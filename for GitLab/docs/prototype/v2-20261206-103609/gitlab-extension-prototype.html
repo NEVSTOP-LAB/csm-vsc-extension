@@ -1,0 +1,4161 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CSM 模块（GitLab 版）· v2 交互原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@300;400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --font-sans-cjk: "Geist", "Inter", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Source Han Sans SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+    --font-mono-cjk: "Geist Mono", "JetBrains Mono", "IBM Plex Mono", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Source Han Sans SC", "Noto Sans SC", "Microsoft YaHei UI", monospace;
+
+    --radius-xs: 2px;
+    --radius-sm: 4px;
+    --radius-md: 5px;
+    --radius-lg: 8px;
+    --radius-full: 9999px;
+
+    --sidebar-w: 380px;
+    --ease-spring: cubic-bezier(0.12, 0.23, 0.17, 0.99);
+    --ease-link: cubic-bezier(0.15, 0.49, 0.56, 1);
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg-canvas: #080A09;
+    --bg-surface-1: #131517;
+    --bg-surface-2: #232326;
+    --bg-surface-3: #303131;
+    --bg-code-inline: #121616;
+    --text-primary: #FFFFFF;
+    --text-secondary: rgba(255, 255, 255, 0.80);
+    --text-muted: rgba(255, 255, 255, 0.66);
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-default: #303131;
+    --border-strong: rgba(255, 255, 255, 0.25);
+    --accent-primary: #FFFFFF;
+    --text-on-accent: #08090A;
+    --accent-ring-hover: rgba(255, 255, 255, 0.50);
+    --focus-ring: #FFFFFF;
+
+    --status-success: #4ADE80;
+    --status-success-bg: #043315;
+    --status-success-border: #228B4E;
+    --status-warning: #FBBF24;
+    --status-warning-bg: #2B1D05;
+    --status-warning-border: #B45309;
+    --status-danger: #F87171;
+    --status-danger-bg: #310B0E;
+    --status-danger-border: #B91C1C;
+    --status-info: #60A5FA;
+    --status-info-bg: #0B1F3A;
+    --status-info-border: #2563EB;
+    --status-violet: #C4B5FD;
+    --status-violet-bg: #1E1338;
+    --status-violet-border: #7C3AED;
+    --status-slate: #CBD5E1;
+    --status-slate-bg: #1B2228;
+    --status-slate-border: #475569;
+
+    --indicator-cat-1: #91CFB5;
+    --indicator-cat-2: #F19447;
+    --indicator-cat-3: #3064FF;
+    --indicator-cat-4: #B59AFF;
+    --scrim-overlay: rgba(8, 10, 9, 0.75);
+
+    --syn-key: #91CFB5;
+    --syn-str: #F19447;
+    --syn-num: #9EFAFF;
+    --syn-cmt: rgba(255, 255, 255, 0.48);
+    --syn-hl: rgba(145, 207, 181, 0.09);
+  }
+
+  [data-theme="light"] {
+    color-scheme: light;
+    --bg-canvas: #F7F8F8;
+    --bg-surface-1: #EFF1F0;
+    --bg-surface-2: #DDDFDF;
+    --bg-surface-3: #CBD0CF;
+    --bg-code-inline: #EFF1F0;
+    --text-primary: #060909;
+    --text-secondary: rgba(17, 17, 17, 0.75);
+    --text-muted: #5E6462;
+    --border-subtle: rgba(0, 0, 0, 0.07);
+    --border-default: #D0D5D4;
+    --border-strong: #A2ABAB;
+    --accent-primary: #08090A;
+    --text-on-accent: #FFFFFF;
+    --accent-ring-hover: rgba(8, 9, 10, 0.35);
+    --focus-ring: #08090A;
+
+    --status-success: #15803D;
+    --status-success-bg: #DCFCE7;
+    --status-success-border: #16A34A;
+    --status-warning: #B45309;
+    --status-warning-bg: #FEF3C7;
+    --status-warning-border: #D97706;
+    --status-danger: #B91C1C;
+    --status-danger-bg: #FEE2E2;
+    --status-danger-border: #DC2626;
+    --status-info: #1D4ED8;
+    --status-info-bg: #DBEAFE;
+    --status-info-border: #3B82F6;
+    --status-violet: #6D28D9;
+    --status-violet-bg: #EDE9FE;
+    --status-violet-border: #8B5CF6;
+    --status-slate: #334155;
+    --status-slate-bg: #E2E8F0;
+    --status-slate-border: #94A3B8;
+
+    --indicator-cat-1: #0F766E;
+    --indicator-cat-2: #C2410C;
+    --indicator-cat-3: #1D4ED8;
+    --indicator-cat-4: #6D28D9;
+    --scrim-overlay: rgba(247, 248, 248, 0.78);
+
+    --syn-key: #0F766E;
+    --syn-str: #B45309;
+    --syn-num: #1D4ED8;
+    --syn-cmt: #5E6462;
+    --syn-hl: rgba(15, 118, 110, 0.10);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-mono-cjk);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  h1, h2, h3, h4, h5 {
+    font-family: var(--font-sans-cjk);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    color: var(--text-primary);
+  }
+
+  html[lang="zh-CN"] h1,
+  html[lang="zh-CN"] h2,
+  html[lang="zh-CN"] h3,
+  html[lang="zh-CN"] h4,
+  html[lang="zh-CN"] h5 {
+    letter-spacing: -0.005em;
+    line-height: 1.32;
+  }
+
+  button, input, select {
+    font-family: var(--font-mono-cjk);
+    color: inherit;
+    background: none;
+    border: none;
+    box-shadow: none;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ==========================================================================
+     Prototype Harness Bar (External Simulation Controls)
+     ========================================================================== */
+  .app-shell {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 12px 12px;
+    gap: 8px;
+    background: var(--bg-canvas);
+  }
+
+  .harness-bar {
+    flex-shrink: 0;
+    min-height: 40px;
+    padding: 6px 12px;
+    background: var(--bg-surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .harness-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .harness-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .harness-sep {
+    width: 1px;
+    height: 16px;
+    background: var(--border-default);
+    margin: 0 2px;
+  }
+
+  /* ==========================================================================
+     Simeon Core Controls: Buttons, Switch, Inputs, Badges & Section Tags
+     ========================================================================== */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: var(--radius-lg);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    box-shadow: none;
+    transition: background-color 0.25s var(--ease-spring), color 0.2s var(--ease-link), border-color 0.2s var(--ease-link), box-shadow 0.25s var(--ease-spring);
+  }
+
+  .btn-xs {
+    height: 26px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .btn-compact {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+
+  .btn-primary {
+    background: var(--accent-primary);
+    color: var(--text-on-accent);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    box-shadow: 0 0 0 2px var(--accent-ring-hover);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    box-shadow: none;
+    opacity: 0.92;
+    transform: scale(0.985);
+  }
+
+  .btn-secondary {
+    background: var(--bg-surface-2);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-default);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--bg-surface-3);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+
+  .btn-secondary:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-secondary);
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+  }
+
+  .btn-quiet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 27px;
+    padding: 0 7px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 1px solid transparent;
+    white-space: nowrap;
+    transition: background-color 0.2s var(--ease-spring), color 0.18s var(--ease-link), border-color 0.18s var(--ease-link), transform 0.1s ease-out;
+  }
+
+  .btn-quiet:hover:not(:disabled) {
+    background: var(--bg-surface-3);
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+
+  .btn-quiet:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .btn-quiet.lead-sync {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .btn-quiet.lead-sync svg {
+    color: var(--status-success);
+  }
+
+  .btn-quiet.lead-sync:hover:not(:disabled) {
+    background: var(--status-success-bg);
+    border-color: var(--status-success-border);
+    color: var(--status-success);
+  }
+
+  .btn-quiet.warn-lock:hover:not(:disabled) {
+    background: var(--status-warning-bg);
+    border-color: var(--status-warning-border);
+    color: var(--status-warning);
+  }
+
+  .btn-quiet.danger:hover:not(:disabled) {
+    background: var(--status-danger-bg);
+    border-color: var(--status-danger-border);
+    color: var(--status-danger);
+  }
+
+  .btn-quiet.pin-right {
+    margin-left: auto;
+  }
+
+  .btn-quiet.icon-only {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+  }
+
+  .btn-quiet.is-starred {
+    color: var(--status-warning);
+  }
+
+  .btn-quiet.is-starred:hover:not(:disabled) {
+    background: var(--status-warning-bg);
+    border-color: var(--status-warning-border);
+    color: var(--status-warning);
+  }
+
+  .btn-chip {
+    height: 26px;
+    padding: 0 9px;
+    border-radius: var(--radius-lg);
+    font-size: 12px;
+    font-weight: 500;
+    background: var(--bg-surface-2);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-subtle);
+    transition: background-color 0.22s var(--ease-spring), color 0.2s var(--ease-link), border-color 0.2s var(--ease-link), box-shadow 0.22s var(--ease-spring), transform 0.1s ease-out;
+  }
+
+  .btn-chip:hover:not(:disabled) {
+    background: var(--bg-surface-3);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+
+  .btn-chip:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  .btn-chip[aria-pressed="true"] {
+    background: var(--accent-primary);
+    color: var(--text-on-accent);
+    border-color: var(--accent-primary);
+  }
+
+  .btn-chip[aria-pressed="true"]:hover:not(:disabled) {
+    box-shadow: 0 0 0 2px var(--accent-ring-hover);
+  }
+
+  .btn:disabled,
+  .btn-quiet:disabled,
+  .btn-chip:disabled,
+  .nav-tab:disabled {
+    opacity: 0.40;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  .icon-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-lg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    transition: background-color 0.2s var(--ease-spring), color 0.2s var(--ease-link);
+  }
+
+  .icon-btn:hover:not(:disabled) {
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+  }
+
+  .icon-btn:disabled {
+    opacity: 0.40;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  /* Simeon 36x18 Capsule Switch + 14x10 Flat Pill Thumb */
+  .switch-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    user-select: none;
+    cursor: pointer;
+  }
+
+  .switch-track {
+    width: 36px;
+    height: 18px;
+    padding: 3px;
+    border-radius: var(--radius-full);
+    background: var(--bg-surface-1);
+    border: 1px solid var(--border-default);
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    transition: background-color 0.2s var(--ease-spring), border-color 0.2s var(--ease-spring);
+  }
+
+  .switch-track[aria-checked="true"] {
+    background: var(--bg-surface-3);
+    border-color: var(--border-strong);
+    justify-content: flex-end;
+  }
+
+  .switch-thumb {
+    width: 14px;
+    height: 10px;
+    border-radius: var(--radius-full);
+    background: var(--text-muted);
+    transition: background-color 0.2s var(--ease-spring);
+  }
+
+  .switch-track[aria-checked="true"] .switch-thumb {
+    background: var(--accent-primary);
+  }
+
+  /* Section Tag: 14x8 Solid Pill + Caption */
+  .section-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.25;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  .tag-pill {
+    width: 14px;
+    height: 8px;
+    border-radius: var(--radius-full);
+    background: var(--indicator-cat-1);
+    flex-shrink: 0;
+  }
+
+  .tag-pill.cat-2 { background: var(--indicator-cat-2); }
+  .tag-pill.cat-3 { background: var(--indicator-cat-3); }
+  .tag-pill.cat-4 { background: var(--indicator-cat-4); }
+
+  /* Status Dot (8x8) & Status Badge (5px radius) */
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-full);
+    flex-shrink: 0;
+    background: var(--text-muted);
+  }
+
+  .status-dot.ok { background: var(--status-success); }
+  .status-dot.err { background: var(--status-danger); }
+  .status-dot.warn { background: var(--status-warning); }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: var(--radius-md);
+    font-size: 11.5px;
+    line-height: 1.25;
+    white-space: nowrap;
+    border: 1px solid var(--border-default);
+    background: var(--bg-surface-2);
+    color: var(--text-secondary);
+  }
+
+  .badge.ok {
+    background: var(--status-success-bg);
+    border-color: var(--status-success-border);
+    color: var(--status-success);
+  }
+
+  .badge.warn {
+    background: var(--status-warning-bg);
+    border-color: var(--status-warning-border);
+    color: var(--status-warning);
+  }
+
+  .badge.err {
+    background: var(--status-danger-bg);
+    border-color: var(--status-danger-border);
+    color: var(--status-danger);
+  }
+
+  .badge.info {
+    background: var(--status-info-bg);
+    border-color: var(--status-info-border);
+    color: var(--status-info);
+  }
+
+  .badge.violet {
+    background: var(--status-violet-bg);
+    border-color: var(--status-violet-border);
+    color: var(--status-violet);
+  }
+
+  .badge.slate {
+    background: var(--status-slate-bg);
+    border-color: var(--status-slate-border);
+    color: var(--status-slate);
+  }
+
+  /* Unified Custom Rounded Dropdown Component (.csm-select) */
+  .csm-select {
+    position: relative;
+    width: 100%;
+  }
+
+  .csm-select-trigger {
+    width: 100%;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface-1);
+    border: 1px solid var(--border-default);
+    font-size: 12.5px;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    transition: background-color 0.2s var(--ease-spring), border-color 0.2s var(--ease-link);
+  }
+
+  .filter-panel .csm-select-trigger,
+  .top-sheet .csm-select-trigger {
+    background: var(--bg-canvas);
+    height: 34px;
+  }
+
+  .csm-select-trigger:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    background: var(--bg-surface-2);
+  }
+
+  .csm-select.is-open .csm-select-trigger {
+    border-color: var(--border-strong);
+    background: var(--bg-surface-2);
+  }
+
+  .csm-select-label {
+    min-width: 0;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .csm-select-caret {
+    flex-shrink: 0;
+    color: var(--text-muted);
+    display: inline-flex;
+    transition: transform 0.2s var(--ease-spring), color 0.2s var(--ease-link);
+  }
+
+  .csm-select.is-open .csm-select-caret {
+    transform: rotate(180deg);
+    color: var(--text-primary);
+  }
+
+  .csm-select-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 65;
+    max-height: 196px;
+    overflow-y: auto;
+    padding: 4px;
+    background: var(--bg-surface-1);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.26);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .csm-select-opt {
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: var(--radius-md);
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    transition: background-color 0.16s var(--ease-spring), color 0.16s var(--ease-link);
+  }
+
+  .csm-select-opt:hover {
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+  }
+
+  .csm-select-opt[aria-selected="true"] {
+    background: var(--bg-surface-3);
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .csm-opt-mark {
+    width: 12px;
+    flex-shrink: 0;
+    font-size: 11.5px;
+    color: var(--accent-primary);
+    text-align: center;
+  }
+
+  .csm-opt-text {
+    min-width: 0;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .code-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: var(--radius-md);
+    background: var(--bg-code-inline);
+    border: 1px solid var(--border-subtle);
+    font-size: 12px;
+    line-height: 1.3;
+    color: var(--text-primary);
+  }
+
+  .input-ctrl, .select-ctrl {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: var(--radius-lg);
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-default);
+    font-size: 13px;
+    color: var(--text-primary);
+    transition: border-color 0.2s var(--ease-link);
+  }
+
+  .input-ctrl::placeholder {
+    color: var(--text-muted);
+  }
+
+  .input-ctrl:hover, .select-ctrl:hover {
+    border-color: var(--border-strong);
+  }
+
+  .input-ctrl.is-invalid {
+    border-color: var(--status-danger);
+  }
+
+  .field-err {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--status-danger);
+  }
+
+  /* ==========================================================================
+     VS Code Workbench Frame (Sharp 2px Structural Radius, Zero Shadows)
+     ========================================================================== */
+  .workbench-frame {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xs);
+    overflow: hidden;
+  }
+
+  /* Simeon App Breadcrumb Topbar */
+  .workbench-topbar {
+    height: 38px;
+    flex-shrink: 0;
+    padding: 0 14px;
+    background: var(--bg-canvas);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .topbar-crumbs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    min-width: 0;
+  }
+
+  .crumb-brand {
+    font-weight: 500;
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .crumb-sep {
+    color: var(--text-muted);
+  }
+
+  .crumb-pill {
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-1);
+    border: 1px solid var(--border-subtle);
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  .workbench-main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+
+  /* Activity Bar (44px) */
+  .activity-bar {
+    width: 44px;
+    flex-shrink: 0;
+    background: var(--bg-canvas);
+    border-right: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+  }
+
+  .act-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+    width: 100%;
+  }
+
+  .act-btn {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-lg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    transition: background-color 0.2s var(--ease-spring), color 0.2s var(--ease-link);
+  }
+
+  .act-btn:hover {
+    background: var(--bg-surface-1);
+    color: var(--text-primary);
+  }
+
+  .act-btn.is-active {
+    background: var(--bg-surface-1);
+    color: var(--text-primary);
+  }
+
+  .act-btn.is-active::before {
+    content: "";
+    position: absolute;
+    left: -5px;
+    top: 9px;
+    width: 2px;
+    height: 16px;
+    border-radius: var(--radius-full);
+    background: var(--accent-primary);
+  }
+
+  .act-badge {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: var(--radius-md);
+    background: var(--status-warning-bg);
+    border: 1px solid var(--status-warning-border);
+    color: var(--status-warning);
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 13px;
+    text-align: center;
+  }
+
+  /* ==========================================================================
+     CSM Modules Sidebar
+     ========================================================================== */
+  .csm-sidebar {
+    width: var(--sidebar-w);
+    min-width: 280px;
+    max-width: 540px;
+    flex-shrink: 0;
+    background: var(--bg-canvas);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .sidebar-header {
+    position: relative;
+    height: 38px;
+    flex-shrink: 0;
+    padding: 0 10px 0 12px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--bg-canvas);
+  }
+
+  .sidebar-title {
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sidebar-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .dropdown-menu {
+    position: absolute;
+    top: 36px;
+    right: 8px;
+    z-index: 50;
+    min-width: 224px;
+    padding: 4px;
+    background: var(--bg-surface-1);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .dropdown-item {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .dropdown-item:hover:not(:disabled) {
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+  }
+
+  .dropdown-item:disabled {
+    opacity: 0.40;
+    cursor: not-allowed;
+  }
+
+  .sidebar-chrome {
+    flex-shrink: 0;
+    padding: 10px 12px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  /* Connection Status Bar (Green when connected, Red when disconnected/error) */
+  .conn-bar {
+    width: 100%;
+    min-height: 34px;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-1);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    transition: border-color 0.2s var(--ease-link), background-color 0.2s var(--ease-spring);
+  }
+
+  .conn-bar:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-surface-2);
+  }
+
+  .conn-bar[data-conn-state="ok"] {
+    border-color: var(--status-success-border);
+  }
+
+  .conn-bar[data-conn-state="err"] {
+    border-color: var(--status-danger-border);
+  }
+
+  .conn-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .conn-host {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .conn-bar[data-conn-state="ok"] .conn-host {
+    color: var(--status-success);
+  }
+
+  .conn-bar[data-conn-state="err"] .conn-host {
+    color: var(--status-danger);
+  }
+
+  /* Primary 3-Tab View Switcher (Unified P05-03 Toggle Dynamics) */
+  .view-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    padding: 4px;
+    background: var(--bg-surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+  }
+
+  .nav-tab {
+    height: 28px;
+    padding: 0 6px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    background: var(--bg-surface-2);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-subtle);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: background-color 0.22s var(--ease-spring), color 0.2s var(--ease-link), border-color 0.2s var(--ease-link), box-shadow 0.22s var(--ease-spring), transform 0.1s ease-out;
+  }
+
+  .nav-tab:hover:not(:disabled) {
+    color: var(--text-primary);
+    background: var(--bg-surface-3);
+    border-color: var(--border-strong);
+  }
+
+  .nav-tab:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  .nav-tab[aria-selected="true"] {
+    background: var(--accent-primary);
+    color: var(--text-on-accent);
+    border-color: var(--accent-primary);
+    font-weight: 500;
+  }
+
+  .nav-tab[aria-selected="true"]:hover:not(:disabled) {
+    box-shadow: 0 0 0 2px var(--accent-ring-hover);
+  }
+
+  .tab-count {
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+
+  .nav-tab[aria-selected="true"] .tab-count {
+    color: var(--text-on-accent);
+    opacity: 0.82;
+  }
+
+  /* Sidebar Scrollable Body & Top-Flush Sheet Anchor */
+  .sidebar-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 10px 12px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Compact Overview Strip (Non-intrusive, Alert-Graded for Diagnostics) */
+  .summary-strip {
+    padding: 8px 10px;
+    background: var(--bg-surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .summary-strip.is-danger {
+    background: var(--status-danger-bg);
+    border-color: var(--status-danger-border);
+    border-left: 3px solid var(--status-danger);
+  }
+
+  .summary-strip.is-danger .summary-text,
+  .summary-strip.is-danger .section-tag {
+    color: var(--status-danger);
+  }
+
+  .summary-strip.is-warning {
+    background: var(--status-warning-bg);
+    border-color: var(--status-warning-border);
+    border-left: 3px solid var(--status-warning);
+  }
+
+  .summary-strip.is-warning .summary-text,
+  .summary-strip.is-warning .section-tag {
+    color: var(--status-warning);
+  }
+
+  .man-header-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .man-path-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .man-actions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+
+  .summary-row .section-tag {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .summary-row .section-tag > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .summary-text {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    line-height: 1.45;
+  }
+
+  /* Filter & Search Box in Catalog */
+  .filter-panel {
+    padding: 10px;
+    background: var(--bg-surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .search-wrap .input-ctrl {
+    padding-left: 30px;
+    padding-right: 28px;
+    height: 32px;
+  }
+
+  .search-ico {
+    position: absolute;
+    left: 9px;
+    color: var(--text-muted);
+    pointer-events: none;
+    display: inline-flex;
+  }
+
+  .search-clear {
+    position: absolute;
+    right: 6px;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .search-clear:hover {
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+  }
+
+  .filter-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .vis-pills {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  /* ==========================================================================
+     Simeon Left-Bar Showcase Accordion Cards (4px Card Radius, 2x16 Bar)
+     ========================================================================== */
+  .mod-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mod-card {
+    background: var(--bg-surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    transition: border-color 0.2s var(--ease-link);
+  }
+
+  .mod-card:hover {
+    border-color: var(--border-strong);
+  }
+
+  .mod-card.is-expanded {
+    border-color: var(--border-strong);
+  }
+
+  .mod-summary {
+    width: 100%;
+    padding: 11px 12px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+  }
+
+  .mod-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .left-bar {
+    width: 2px;
+    height: 16px;
+    margin-top: 2px;
+    border-radius: var(--radius-full);
+    background: var(--bg-surface-2);
+    flex-shrink: 0;
+    transition: background-color 0.2s var(--ease-spring);
+  }
+
+  .mod-card:hover .left-bar {
+    background: var(--bg-surface-3);
+  }
+
+  .mod-card.is-expanded .left-bar {
+    background: var(--indicator-cat-1);
+  }
+
+  .mod-card.is-expanded.warn-bar .left-bar {
+    background: var(--status-warning);
+  }
+
+  .mod-card.is-expanded.err-bar .left-bar {
+    background: var(--status-danger);
+  }
+
+  .mod-card.is-expanded.violet-bar .left-bar {
+    background: var(--status-violet);
+  }
+
+  .mod-type-ico {
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+  }
+
+  .mod-type-ico.ok { color: var(--status-success); }
+  .mod-type-ico.warn { color: var(--status-warning); }
+  .mod-type-ico.err { color: var(--status-danger); }
+  .mod-type-ico.info { color: var(--status-info); }
+  .mod-type-ico.violet { color: var(--status-violet); }
+  .mod-type-ico.slate { color: var(--status-slate); }
+
+  .mod-main {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .mod-title-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .mod-title {
+    font-family: var(--font-sans-cjk);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mod-pid {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .mod-sub {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mod-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 5px;
+    flex-shrink: 0;
+    align-self: stretch;
+  }
+
+  .mod-right-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 19px;
+  }
+
+  .mod-right-bottom {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 20px;
+  }
+
+  .star-ind {
+    font-size: 12px;
+    color: var(--status-warning);
+    line-height: 1;
+  }
+
+  .lock-ind {
+    display: inline-flex;
+    align-items: center;
+    color: var(--text-muted);
+  }
+
+  .exp-dot {
+    width: 16px;
+    height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .mod-detail {
+    padding: 0 12px 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .divider-line {
+    width: 100%;
+    height: 1px;
+    background: var(--bg-surface-2);
+  }
+
+  .mod-desc {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.60;
+    letter-spacing: 0.02em;
+    color: var(--text-secondary);
+  }
+
+  /* Surface-Alternating Key-Value Rows */
+  .kv-matrix {
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+
+  .kv-row {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    gap: 8px;
+    padding: 6px 8px;
+    font-size: 12.5px;
+    align-items: center;
+  }
+
+  .kv-row:nth-child(odd) {
+    background: var(--bg-canvas);
+  }
+
+  .kv-row:nth-child(even) {
+    background: var(--bg-surface-2);
+  }
+
+  .kv-key {
+    color: var(--text-muted);
+  }
+
+  .kv-val {
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+  }
+
+  /* Cohesive Import Console & Unified P05-03 Method Toggle */
+  .import-console {
+    padding: 10px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .import-console-foot {
+    padding-top: 8px;
+    border-top: 1px solid var(--bg-surface-2);
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
+  .import-console-foot .btn-primary {
+    flex: 1;
+    min-width: 0;
+    padding: 0 10px;
+  }
+
+  .method-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .method-opt {
+    height: 30px;
+    padding: 0 6px;
+    border-radius: var(--radius-lg);
+    font-size: 12.5px;
+    font-weight: 500;
+    background: var(--bg-surface-2);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-subtle);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+    transition: background-color 0.22s var(--ease-spring), color 0.2s var(--ease-link), border-color 0.2s var(--ease-link), box-shadow 0.22s var(--ease-spring), transform 0.1s ease-out;
+  }
+
+  .method-opt:hover:not(:disabled) {
+    background: var(--bg-surface-3);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+
+  .method-opt:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  .method-opt[aria-pressed="true"] {
+    background: var(--accent-primary);
+    color: var(--text-on-accent);
+    border-color: var(--accent-primary);
+  }
+
+  .method-opt[aria-pressed="true"]:hover:not(:disabled) {
+    box-shadow: 0 0 0 2px var(--accent-ring-hover);
+  }
+
+  .method-opt:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  .inline-warn {
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--status-warning-bg);
+    border: 1px solid var(--status-warning-border);
+    color: var(--status-warning);
+    font-size: 12.5px;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  /* Two-Row Quiet Action Toolbar in P02-03 */
+  .mod-actions-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .action-row-solid {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 5px;
+    width: 100%;
+  }
+
+  .action-row-quiet {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 4px;
+    width: 100%;
+    padding-top: 5px;
+    border-top: 1px solid var(--bg-surface-2);
+  }
+
+  .action-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .action-row .btn-primary {
+    flex: 1;
+    min-width: 118px;
+  }
+
+  /* ==========================================================================
+     Top-Flush Overlay Panel (Connection & Publish — Flush with Top Edge!)
+     ========================================================================== */
+  .sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    background: var(--scrim-overlay);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+
+  .top-sheet {
+    width: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+    background: var(--bg-surface-1);
+    border-bottom: 1px solid var(--border-default);
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    padding: 14px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .sheet-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .field-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .field-hint {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+
+  .pwd-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .pwd-box .input-ctrl {
+    padding-right: 36px;
+  }
+
+  .pwd-toggle {
+    position: absolute;
+    right: 5px;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border-subtle);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s var(--ease-spring), color 0.2s var(--ease-link), border-color 0.2s var(--ease-link);
+  }
+
+  .pwd-toggle:hover {
+    background: var(--bg-surface-3);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+
+  .ca-fold {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+  }
+
+  .ca-fold-btn {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .ca-fold-body {
+    padding: 0 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .sheet-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 4px;
+    border-top: 1px solid var(--bg-surface-2);
+  }
+
+  /* Toast Banner inside Sidebar */
+  .sidebar-toast {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 40;
+    padding: 8px 12px;
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    font-size: 12.5px;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Draggable Splitter */
+  .sidebar-splitter {
+    width: 4px;
+    flex-shrink: 0;
+    cursor: col-resize;
+    background: transparent;
+    border-left: 1px solid var(--border-subtle);
+    transition: background-color 0.15s ease;
+  }
+
+  .sidebar-splitter:hover,
+  .sidebar-splitter.is-dragging {
+    background: var(--border-strong);
+  }
+
+  /* ==========================================================================
+     Right Editor Area, Bordered Data Tables, CSMLog & Output Panel
+     ========================================================================== */
+  .main-pane {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-canvas);
+  }
+
+  .editor-tabs-bar {
+    height: 38px;
+    flex-shrink: 0;
+    background: var(--bg-surface-1);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    padding-right: 8px;
+  }
+
+  .editor-tabs {
+    display: flex;
+    align-items: stretch;
+    overflow-x: auto;
+  }
+
+  .ed-tab {
+    padding: 0 14px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    border-right: 1px solid var(--border-subtle);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+    background: var(--bg-surface-1);
+  }
+
+  .ed-tab:hover {
+    color: var(--text-primary);
+    background: var(--bg-surface-2);
+  }
+
+  .ed-tab[aria-selected="true"] {
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    border-top: 2px solid var(--accent-primary);
+  }
+
+  .dirty-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius-full);
+    background: var(--indicator-cat-2);
+  }
+
+  .editor-crumbs {
+    height: 28px;
+    flex-shrink: 0;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .editor-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 14px 18px;
+  }
+
+  .code-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+
+  .code-line.is-hl {
+    background: var(--syn-hl);
+  }
+
+  .ln-col {
+    width: 40px;
+    padding-right: 14px;
+    text-align: right;
+    color: var(--text-muted);
+    user-select: none;
+    vertical-align: top;
+  }
+
+  .src-col {
+    white-space: pre;
+    color: var(--text-primary);
+  }
+
+  .tok-k { color: var(--syn-key); }
+  .tok-s { color: var(--syn-str); }
+  .tok-n { color: var(--syn-num); }
+  .tok-c { color: var(--syn-cmt); }
+
+  .fold-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 8px;
+    padding: 1px 8px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border-default);
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+
+  .fold-btn:hover {
+    background: var(--bg-surface-3);
+    color: var(--text-primary);
+  }
+
+  /* Simeon L4 Reading Rail for README Preview */
+  .readme-doc {
+    max-width: 620px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .readme-meta-bar {
+    padding: 10px 12px;
+    background: var(--bg-surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .readme-prose {
+    font-size: 13.5px;
+    line-height: 1.68;
+    letter-spacing: 0.015em;
+    color: var(--text-secondary);
+  }
+
+  .diagram-box {
+    padding: 14px;
+    background: var(--bg-surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .diagram-cap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+
+  .yaml-block {
+    padding: 12px;
+    background: var(--bg-surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    font-size: 12px;
+    line-height: 1.55;
+    overflow-x: auto;
+    white-space: pre;
+    color: var(--text-primary);
+  }
+
+  /* Bottom Output Panel */
+  .output-panel {
+    height: 148px;
+    flex-shrink: 0;
+    border-top: 1px solid var(--border-subtle);
+    background: var(--bg-canvas);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .output-panel.is-collapsed {
+    height: 32px;
+  }
+
+  .output-panel.is-collapsed .output-stream {
+    display: none;
+  }
+
+  .output-header {
+    height: 32px;
+    flex-shrink: 0;
+    padding: 0 12px;
+    background: var(--bg-surface-1);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .output-tabs {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .output-tab-active {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .output-stream {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 14px;
+    font-size: 12px;
+    line-height: 1.55;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  /* Bottom Workbench Status Bar */
+  .workbench-statusbar {
+    height: 26px;
+    flex-shrink: 0;
+    padding: 0 12px;
+    background: var(--bg-surface-1);
+    border-top: 1px solid var(--border-subtle);
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .status-side {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .status-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 6px;
+    border-radius: var(--radius-sm);
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+
+  .status-btn:hover {
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+  }
+
+  .empty-box {
+    padding: 24px 16px;
+    background: var(--bg-surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  @media (max-width: 860px) {
+    .main-pane, .sidebar-splitter {
+      display: none;
+    }
+    .csm-sidebar {
+      width: 100%;
+      max-width: none;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- External Prototype Simulation Bar -->
+  <nav class="harness-bar" id="harnessBar" aria-label="原型演示控制条">
+    <div class="harness-group" id="scenarioBar" role="group" aria-label="预设场景">
+      <span class="harness-label" id="lblScenario">预设场景</span>
+      <button class="btn-chip" data-scenario="S1" aria-pressed="false" type="button"></button>
+      <button class="btn-chip" data-scenario="S2" aria-pressed="true" type="button"></button>
+      <button class="btn-chip" data-scenario="S3" aria-pressed="false" type="button"></button>
+      <button class="btn-chip" data-scenario="S4" aria-pressed="false" type="button"></button>
+      <button class="btn-chip" data-scenario="S5" aria-pressed="false" type="button"></button>
+    </div>
+
+    <div class="harness-group">
+      <label class="switch-wrap" id="noWorkspaceWrap">
+        <button class="switch-track" id="switchNoWorkspace" role="switch" aria-checked="false" type="button">
+          <span class="switch-thumb"></span>
+        </button>
+        <span id="lblNoWorkspace">无工作区目录</span>
+      </label>
+
+      <div class="harness-sep" aria-hidden="true"></div>
+
+      <div class="harness-group" id="widthBar" role="group" aria-label="侧栏宽度">
+        <button class="btn-chip tabular" data-width="300" aria-pressed="false" type="button">300px</button>
+        <button class="btn-chip tabular" data-width="380" aria-pressed="true" type="button">380px</button>
+        <button class="btn-chip tabular" data-width="460" aria-pressed="false" type="button">460px</button>
+      </div>
+
+      <div class="harness-sep" aria-hidden="true"></div>
+
+      <button class="btn-chip" id="btnThemeToggle" type="button">Dark</button>
+      <button class="btn-chip" id="btnLangToggle" type="button">中文 / EN</button>
+    </div>
+  </nav>
+
+  <!-- VS Code Workbench Frame -->
+  <div class="workbench-frame" id="workbenchFrame">
+    <!-- App Breadcrumb Topbar -->
+    <header class="workbench-topbar" id="workbenchTopbar">
+      <div class="topbar-crumbs">
+        <span class="crumb-brand">
+          <span class="tag-pill" aria-hidden="true"></span>
+          <span>VS Code · CSM</span>
+        </span>
+        <span class="crumb-sep" aria-hidden="true">/</span>
+        <span class="crumb-pill" id="topWorkspaceChip">ate-bench-controller</span>
+        <span class="crumb-sep" aria-hidden="true">/</span>
+        <span class="crumb-pill tabular" id="topInstanceChip">gitlab.com</span>
+      </div>
+      <div class="topbar-crumbs">
+        <span class="harness-label tabular" id="topWidthReadout">Sidebar 380px</span>
+      </div>
+    </header>
+
+    <div class="workbench-main">
+      <!-- Left Activity Bar -->
+      <aside class="activity-bar" id="activityBar" aria-label="活动栏">
+        <div class="act-stack">
+          <button class="act-btn" data-host-act="explorer" type="button" title="资源管理器" aria-label="资源管理器">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h6l2 2h8v14H4z"/></svg>
+          </button>
+          <button class="act-btn" data-host-act="search" type="button" title="全局搜索" aria-label="全局搜索">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
+          </button>
+          <button class="act-btn" data-host-act="scm" type="button" title="源代码管理" aria-label="源代码管理">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M6 8.5v7M18 10.5c0 4.5-12 2.5-12 5"/></svg>
+          </button>
+          <button class="act-btn is-active" id="actCsmBtn" type="button" title="CSM 模块（GitLab 版）" aria-label="CSM 模块">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/><path d="M3 7l9 5 9-5M12 22V12"/></svg>
+            <span class="act-badge tabular" id="actBadge" hidden>1</span>
+          </button>
+          <button class="act-btn" data-host-act="ext" type="button" title="扩展" aria-label="扩展">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg>
+          </button>
+        </div>
+        <div class="act-stack">
+          <button class="act-btn" id="actAccountBtn" type="button" title="GitLab 账号与连接" aria-label="GitLab 账号">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.8-3.6 5-5.5 8-5.5s6.2 1.9 8 5.5"/></svg>
+          </button>
+          <button class="act-btn" id="actSettingsBtn" type="button" title="GitLab 连接设置" aria-label="连接设置">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06-2 3.46-.08-.05a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V22h-4v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.08.05-2-3.46.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H2v-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06 2-3.46.08.05a1.65 1.65 0 0 0 1.82.33H7a1.65 1.65 0 0 0 1-1.51V2h4v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.08-.05 2 3.46-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H22v4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </aside>
+
+      <!-- CSM Modules Extension Sidebar -->
+      <section class="csm-sidebar" id="csmSidebar" aria-label="CSM 模块侧边栏">
+        <div class="sidebar-header" id="sidebarHeader">
+          <h5 class="sidebar-title" id="sidebarTitle">CSM 模块（GitLab 版）</h5>
+          <div class="sidebar-actions" id="sidebarActions">
+            <button class="icon-btn" id="btnRefreshMenu" type="button" title="刷新与同步菜单" aria-label="刷新菜单">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            </button>
+            <button class="icon-btn" id="btnHeaderPublish" type="button" title="发布本地模块至 GitLab" aria-label="发布模块">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </button>
+            <button class="icon-btn" id="btnHeaderConn" type="button" title="GitLab 连接配置" aria-label="连接配置">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            </button>
+          </div>
+
+          <div class="dropdown-menu" id="refreshDropdown" role="menu" hidden>
+            <button class="dropdown-item" data-refresh-mode="online" role="menuitem" type="button" id="menuRefreshOnline"></button>
+            <button class="dropdown-item" data-refresh-mode="local" role="menuitem" type="button" id="menuRefreshLocal"></button>
+            <button class="dropdown-item" data-refresh-mode="submodules" role="menuitem" type="button" id="menuSyncSubmodules"></button>
+          </div>
+        </div>
+
+        <div class="sidebar-chrome" id="sidebarChrome">
+          <button class="conn-bar" id="connStatusBar" data-conn-state="ok" type="button">
+            <span class="conn-bar-left">
+              <span class="status-dot ok" id="connDot" aria-hidden="true"></span>
+              <span class="conn-host" id="connHostText">gitlab.com</span>
+            </span>
+            <span class="badge ok" id="connStateBadge">✓ 已连接 · @wpeng</span>
+          </button>
+
+          <div class="view-tabs" id="viewTabs" role="tablist" aria-label="侧边栏主视图">
+            <button class="nav-tab" role="tab" id="tabWorkspace" data-tab="workspace" aria-selected="true" type="button"></button>
+            <button class="nav-tab" role="tab" id="tabCatalog" data-tab="catalog" aria-selected="false" type="button"></button>
+            <button class="nav-tab" role="tab" id="tabManifest" data-tab="manifest" aria-selected="false" type="button"></button>
+          </div>
+        </div>
+
+        <div class="sidebar-body" id="sidebarBody">
+          <div class="sidebar-scroll" id="sidebarScroll"></div>
+
+          <!-- Top-Flush Sheet Container (0px from top of sidebarBody) -->
+          <div class="sheet-backdrop" id="sheetBackdrop" hidden>
+            <section class="top-sheet" id="topSheetPanel" role="dialog" aria-modal="true" aria-labelledby="sheetHeading"></section>
+          </div>
+
+          <div class="sidebar-toast" id="sidebarToast" role="status" aria-live="polite" hidden></div>
+        </div>
+      </section>
+
+      <!-- Draggable Splitter -->
+      <div class="sidebar-splitter" id="sidebarSplitter" role="separator" aria-orientation="vertical" title="拖拽调节宽度，双击恢复 380px"></div>
+
+      <!-- Right Editor & Output Pane -->
+      <section class="main-pane" id="mainPane" aria-label="编辑器与输出区域">
+        <div class="editor-tabs-bar" id="editorTabsBar">
+          <div class="editor-tabs" role="tablist" aria-label="编辑器打开文件">
+            <button class="ed-tab" role="tab" data-ed="yaml" id="edTabYaml" aria-selected="true" type="button">
+              <span>csm/csm-modules.yaml</span>
+              <span class="dirty-dot" id="yamlDirtyDot" hidden></span>
+            </button>
+            <button class="ed-tab" role="tab" data-ed="csmlog" id="edTabCsmlog" aria-selected="false" type="button">
+              <span>logs/bench-session.csmlog</span>
+            </button>
+            <button class="ed-tab" role="tab" data-ed="readme" id="edTabReadme" aria-selected="false" type="button">
+              <span id="edTabReadmeLabel">README.md · 预览</span>
+            </button>
+          </div>
+          <div class="sidebar-actions">
+            <button class="icon-btn" id="btnToggleOutput" type="button" title="切换底部输出面板" aria-label="切换输出面板">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="editor-crumbs" id="editorBreadcrumbs"></div>
+        <div class="editor-body" id="editorBody"></div>
+
+        <section class="output-panel" id="outputPanel" aria-label="CSM GitLab 输出日志">
+          <div class="output-header">
+            <div class="output-tabs">
+              <span id="lblOutProblems">问题 0</span>
+              <span class="output-tab-active" id="lblOutChannel">输出 · CSM GitLab</span>
+              <span id="lblOutTerminal">终端</span>
+            </div>
+            <div class="sidebar-actions">
+              <button class="icon-btn" id="btnClearLogs" type="button" title="清空输出日志" aria-label="清空日志">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+              </button>
+              <button class="icon-btn" id="btnCollapseOutput" type="button" title="折叠或展开输出面板" aria-label="折叠输出面板">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="output-stream tabular" id="outputStream"></div>
+        </section>
+      </section>
+    </div>
+
+    <footer class="workbench-statusbar" id="workbenchStatusBar">
+      <div class="status-side">
+        <span id="statusWorkspaceText">工作区: ate-bench-controller</span>
+        <span id="statusBranchText" class="tabular">git: main</span>
+        <button class="status-btn" id="statusBarGitlabBtn" type="button">
+          <span class="status-dot ok" id="statusBarDot"></span>
+          <span id="statusBarGitlabText">GitLab: gitlab.com (@wpeng)</span>
+        </button>
+      </div>
+      <div class="status-side tabular">
+        <span id="statusModeReadout">Simeon Dark · UTF-8</span>
+      </div>
+    </footer>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+
+  var SVG = {
+    upArrow: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/></svg>',
+    cubeOk: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/><path d="M3 7l9 5 9-5M12 22V12"/></svg>',
+    shield: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><circle cx="12" cy="15.5" r="0.8" fill="currentColor"/></svg>',
+    localBox: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><rect x="9.5" y="13.5" width="5" height="6.5"/></svg>',
+    folderPlus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h6l2 2h10v11H3z"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="9.5" y1="13.5" x2="14.5" y2="13.5"/></svg>',
+    resumePush: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+    lockClosed: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+    lockOpen: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.4-2"/></svg>',
+    search: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>',
+    close: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+    caret: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="6 9 12 15 18 9"/></svg>',
+    eye: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
+    eyeOff: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17.94 17.94A10.6 10.6 0 0 1 12 19c-6.4 0-10-7-10-7a18.4 18.4 0 0 1 5.06-5.94M9.9 4.24A9.8 9.8 0 0 1 12 4c6.4 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" y1="2" x2="22" y2="22"/></svg>',
+    swap: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="17 2 21 6 17 10"/><path d="M3 6h18"/><polyline points="7 14 3 18 7 22"/><path d="M21 18H3"/></svg>',
+    openDir: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h6l2 2h10v11H3z"/><path d="M13 11h5v5"/><path d="M18 11l-5.5 5.5"/></svg>',
+    trash: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+    bookOpen: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>',
+    syncPull: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>',
+    starOutline: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    starFilled: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    fileCode: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>'
+  };
+
+  var NAMESPACE_TARGETS = [
+    { path: 'wpeng', maxVis: 'public', zh: 'wpeng（个人空间 · 上限 Public）', en: 'wpeng (Personal · Max Public)' },
+    { path: 'acme-ate/instr', maxVis: 'internal', zh: 'acme-ate/instr（多级子组 · 上限 Internal）', en: 'acme-ate/instr (Subgroup · Max Internal)' },
+    { path: 'acme-ate/proprietary-ip', maxVis: 'private', zh: 'acme-ate/proprietary-ip（受控子组 · 上限 Private）', en: 'acme-ate/proprietary-ip (Subgroup · Max Private)' }
+  ];
+
+  var CATALOG_PROJECTS = [
+    {
+      id: 1024,
+      namespace: 'csm-core',
+      name: 'watchdog-monitor',
+      visibility: 'public',
+      lv: 'LV2020',
+      defaultBranch: 'main',
+      headSha: '9a2d4f1',
+      starred: true,
+      hasProxiedImg: false,
+      zhDesc: 'CSM 心跳看门狗与超时复位监控模块，支持同步阻塞告警与全局广播状态输出。',
+      enDesc: 'CSM heartbeat watchdog and timeout recovery monitor with broadcast state reporting.',
+      releases: [
+        { tag: 'v1.3.0', hasLinks: true, zh: 'v1.3.0 · 含编译发布包 (.vip)', en: 'v1.3.0 · Release asset (.vip)' }
+      ]
+    },
+    {
+      id: 1008,
+      namespace: 'csm-core',
+      name: 'message-bus-kernel',
+      visibility: 'public',
+      lv: 'LV2020',
+      defaultBranch: 'main',
+      headSha: '4e18b20',
+      starred: true,
+      hasProxiedImg: true,
+      zhDesc: 'Communicable State Machine 核心消息队列与状态路由引擎，提供公开基础库支持。',
+      enDesc: 'Core CSM message queue and state routing runtime engine.',
+      releases: [
+        { tag: 'v3.2.0', hasLinks: true, zh: 'v3.2.0 · 含编译发布包 (.zip)', en: 'v3.2.0 · Release asset (.zip)' }
+      ]
+    },
+    {
+      id: 3104,
+      namespace: 'acme-ate/daq',
+      name: 'ni-daqmx-worker',
+      visibility: 'internal',
+      lv: 'LV2020 (64-bit)',
+      defaultBranch: 'main',
+      headSha: '6f09c38',
+      starred: false,
+      hasProxiedImg: true,
+      zhDesc: '高速多通道 NI-DAQmx 同步采样模块，支持连续波形缓冲与硬件触发路由。',
+      enDesc: 'High-speed multi-channel NI-DAQmx acquisition module with hardware trigger routing.',
+      releases: [
+        { tag: 'v2.2.0', hasLinks: true, zh: 'v2.2.0 · 含 2 个发布附件 (.vip, .zip)', en: 'v2.2.0 · 2 asset links (.vip, .zip)' },
+        { tag: 'v2.1.0-src-only', hasLinks: false, zh: 'v2.1.0-src-only · 仅自动源码包 (无 assets.links)', en: 'v2.1.0-src-only · Source archive only (no links)' }
+      ]
+    },
+    {
+      id: 1892,
+      namespace: 'acme-ate/legacy-rig',
+      name: 'ni-daqmx-worker',
+      visibility: 'internal',
+      lv: 'LV2018',
+      defaultBranch: 'maint-2018',
+      headSha: '2d71a04',
+      starred: false,
+      hasProxiedImg: false,
+      zhDesc: '旧世代台架专用 NI-DAQmx 兼容分支模块，通过完整子组路径与 #ProjectID 同名消歧。',
+      enDesc: 'Legacy test-rig NI-DAQmx module disambiguated via full subgroup path and #ProjectID.',
+      releases: []
+    },
+    {
+      id: 2081,
+      namespace: 'acme-ate',
+      name: 'tcp-router',
+      visibility: 'private',
+      lv: 'LV2020 (64-bit)',
+      defaultBranch: 'main',
+      headSha: 'c44e912',
+      starred: true,
+      hasProxiedImg: false,
+      zhDesc: '跨机柜分布式 CSM TCP/IP 节点桥接与断线重连路由器。',
+      enDesc: 'Distributed CSM TCP/IP bridge and automatic reconnect router.',
+      releases: [
+        { tag: 'v1.4.2', hasLinks: true, zh: 'v1.4.2 · 含发布附件 (.zip)', en: 'v1.4.2 · Release asset (.zip)' }
+      ]
+    },
+    {
+      id: 3510,
+      namespace: 'acme-ate/motion',
+      name: 'ethercat-servo',
+      visibility: 'private',
+      lv: 'LV2021',
+      defaultBranch: 'main',
+      headSha: '8b55d19',
+      starred: false,
+      hasProxiedImg: true,
+      zhDesc: 'EtherCAT 多轴伺服回零、轮廓插补与安全急停状态机模块。',
+      enDesc: 'EtherCAT multi-axis servo homing, interpolation, and emergency-stop CSM module.',
+      releases: [
+        { tag: 'v0.9.4', hasLinks: false, zh: 'v0.9.4 · 仅自动源码包 (无 assets.links)', en: 'v0.9.4 · Source archive only (no links)' }
+      ]
+    }
+  ];
+
+  var DEFAULT_METHOD = 'copy';
+
+  var state = {
+    theme: 'dark',
+    lang: 'zh',
+    sidebarWidth: 380,
+    scenario: 'S2',
+    hasWorkspace: true,
+    activeTab: 'workspace',
+    configured: true,
+    authMode: 'pat', // 'pat' | 'anon'
+    username: 'wpeng',
+    instanceUrl: 'https://gitlab.com',
+    caCertPath: '',
+    diagError: null, // null | 'tls' | 'scope403' | 'offline'
+    expandedWsId: null,
+    expandedCatId: null,
+    searchQuery: '',
+    visFilter: 'all',
+    nsFilter: 'all',
+    starredOnly: false,
+    importDraft: { method: DEFAULT_METHOD, ref: '' },
+    activeSheet: null, // null | 'conn' | 'publish'
+    openDropdownId: null, // null | 'catNs' | 'impVer' | 'pubMod' | 'pubNs'
+    publishTargetId: null,
+    editorTab: 'yaml', // 'yaml' | 'csmlog' | 'readme'
+    readmeTarget: { id: 3104, namespace: 'acme-ate/daq', name: 'ni-daqmx-worker', visibility: 'internal', lv: 'LV2020 (64-bit)', hasProxiedImg: true },
+    highlightedKey: 'csm-core/watchdog-monitor',
+    yamlDirty: false,
+    foldBlockA: true,
+    foldBlockB: true,
+    outputCollapsed: false,
+    logs: [],
+    workspaceItems: [],
+    toastTimer: null
+  };
+
+  function T(zh, en) {
+    return state.lang === 'zh' ? zh : en;
+  }
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function shortHost(url) {
+    return String(url || '').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  }
+
+  function visText(v) {
+    if (v === 'public') return T('公开 Public', 'Public');
+    if (v === 'internal') return T('内部 Internal', 'Internal');
+    if (v === 'private') return T('私有 Private', 'Private');
+    return v;
+  }
+
+  function addLog(tag, zhMsg, enMsg) {
+    var d = new Date();
+    var pad = function (n, w) { return String(n).padStart(w || 2, '0'); };
+    var ts = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()) + '.' + pad(d.getMilliseconds(), 3);
+    state.logs.push({ ts: ts, tag: tag, zh: zhMsg, en: enMsg });
+  }
+
+  function showToast(zhMsg, enMsg) {
+    var el = document.getElementById('sidebarToast');
+    el.textContent = T(zhMsg, enMsg);
+    el.hidden = false;
+    if (state.toastTimer) clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(function () {
+      el.hidden = true;
+    }, 2800);
+  }
+
+  function resetWorkspaceItems() {
+    var hostBase = state.instanceUrl || 'https://gitlab.com';
+    state.workspaceItems = [
+      {
+        id: 'ws-watchdog',
+        projectId: 1024,
+        namespace: 'csm-core',
+        name: 'watchdog-monitor',
+        path: 'csm/core/watchdog-monitor',
+        kind: 'gitlab',
+        method: 'submodule',
+        branch: 'main',
+        ref: '7c41e09',
+        remoteHead: '9a2d4f1',
+        remoteAhead: true,
+        locked: true,
+        lv: 'LV2020',
+        source: hostBase + '/csm-core/watchdog-monitor.git',
+        zhDesc: '远端 main 分支检测到新提交（7c41e09 -> 9a2d4f1），可一键更新子模块并同步配置清单。',
+        enDesc: 'Remote main branch has new commits (7c41e09 -> 9a2d4f1). Update submodule and sync manifest.'
+      },
+      {
+        id: 'ws-router',
+        projectId: 2081,
+        namespace: 'acme-ate',
+        name: 'tcp-router',
+        path: 'csm/net/tcp-router',
+        kind: 'gitlab',
+        method: 'copy',
+        branch: 'main',
+        ref: 'v1.4.2',
+        remoteHead: 'v1.4.2',
+        remoteAhead: false,
+        locked: true,
+        lv: 'LV2020 (64-bit)',
+        source: hostBase + '/acme-ate/tcp-router.git',
+        zhDesc: '当前固定在标签 v1.4.2，本地目录处于只读锁定保护状态，与配置清单完全一致。',
+        enDesc: 'Pinned to tag v1.4.2 with read-only file lock enabled and manifest in sync.'
+      },
+      {
+        id: 'ws-ext',
+        projectId: null,
+        namespace: 'NEVSTOP-LAB',
+        name: 'CSM-MassData-Parameter',
+        foreignHost: 'github.com',
+        path: 'csm/ext/CSM-MassData-Parameter',
+        kind: 'external',
+        method: 'copy',
+        branch: 'main',
+        ref: 'a48b120',
+        remoteAhead: false,
+        locked: true,
+        lv: 'LV2019',
+        source: 'https://github.com/NEVSTOP-LAB/CSM-MassData-Parameter.git',
+        zhDesc: '源地址位于外部主机 github.com。为保护 GitLab 凭据安全，已禁用自动在线同步，仅保留本地只读管理。',
+        enDesc: 'Hosted on external origin github.com. Online sync is disabled to isolate GitLab credentials.'
+      },
+      {
+        id: 'ws-local',
+        projectId: null,
+        namespace: '',
+        name: 'station-calibrator',
+        path: 'csm/local/station-calibrator',
+        kind: 'local',
+        method: 'local',
+        branch: '',
+        ref: '',
+        remoteAhead: false,
+        locked: false,
+        lv: 'LV2020',
+        source: '',
+        zhDesc: '以 method: local 登记的纯本地校准模块，不依赖远端仓库，可按需发布至 GitLab。',
+        enDesc: 'Registered as a local-only module (method: local). Can be published to GitLab anytime.'
+      },
+      {
+        id: 'ws-dmm',
+        projectId: null,
+        namespace: '',
+        name: 'dmm-agilent-34465a',
+        path: 'csm/instr/dmm-agilent-34465a',
+        kind: 'unmanaged',
+        method: 'unmanaged',
+        branch: 'main',
+        ref: '',
+        remoteAhead: false,
+        locked: false,
+        lv: 'LV2020',
+        source: '',
+        pendingPush: null,
+        zhDesc: '扫描发现的未纳管 LabVIEW 模块目录，可登记为纯本地模块，或创建 GitLab 仓库并推送。',
+        enDesc: 'Unmanaged LabVIEW module directory found by workspace scan. Register locally or publish to GitLab.'
+      }
+    ];
+  }
+
+  function renderCustomSelect(ddId, currentVal, options, ariaLabel, extraCls) {
+    var isOpen = state.openDropdownId === ddId;
+    var activeOpt = options.find(function (o) { return String(o.val) === String(currentVal); }) || options[0] || { val: '', label: '' };
+    return (
+      '<div class="csm-select' + (isOpen ? ' is-open' : '') + (extraCls ? ' ' + extraCls : '') + '" data-dd-wrap="' + esc(ddId) + '">' +
+        '<button class="csm-select-trigger tabular" id="' + esc(ddId) + 'Trigger" data-dd-trigger="' + esc(ddId) + '" aria-haspopup="listbox" aria-expanded="' + isOpen + '" aria-label="' + esc(ariaLabel) + '" type="button">' +
+          '<span class="csm-select-label">' + esc(activeOpt.label) + '</span>' +
+          '<span class="csm-select-caret" aria-hidden="true">' + SVG.caret + '</span>' +
+        '</button>' +
+        (isOpen
+          ? '<div class="csm-select-menu tabular" role="listbox" aria-label="' + esc(ariaLabel) + '">' +
+              options.map(function (o) {
+                var sel = String(o.val) === String(activeOpt.val);
+                return (
+                  '<button class="csm-select-opt" role="option" aria-selected="' + sel + '" data-dd-opt="' + esc(ddId) + '" data-val="' + esc(o.val) + '" type="button">' +
+                    '<span class="csm-opt-mark" aria-hidden="true">' + (sel ? '✓' : '') + '</span>' +
+                    '<span class="csm-opt-text">' + esc(o.label) + '</span>' +
+                  '</button>'
+                );
+              }).join('') +
+            '</div>'
+          : '') +
+      '</div>'
+    );
+  }
+
+  function applyScenario(code) {
+    state.scenario = code;
+    state.activeSheet = null;
+    state.openDropdownId = null;
+    state.searchQuery = '';
+    state.visFilter = 'all';
+    state.nsFilter = 'all';
+    state.starredOnly = false;
+    state.expandedWsId = null;
+    state.expandedCatId = null;
+    state.importDraft = { method: DEFAULT_METHOD, ref: '' };
+    state.yamlDirty = false;
+    state.logs = [];
+    resetWorkspaceItems();
+
+    if (code === 'S1') {
+      state.configured = false;
+      state.authMode = 'pat';
+      state.diagError = null;
+      state.workspaceItems[0].remoteAhead = false;
+      state.activeTab = state.hasWorkspace ? 'workspace' : 'catalog';
+      addLog('INIT', '未配置 csmModules.gitlab.instanceUrl，本地工作区模块保持离线可管理状态', 'No instanceUrl configured; workspace modules remain operable offline');
+    } else if (code === 'S2') {
+      state.configured = true;
+      state.authMode = 'pat';
+      state.diagError = null;
+      state.activeTab = state.hasWorkspace ? 'workspace' : 'catalog';
+      state.highlightedKey = 'csm-core/watchdog-monitor';
+      addLog('AUTH', '已从 VS Code SecretStorage 读取令牌 -> https://gitlab.com (@wpeng)', 'Loaded PAT from SecretStorage -> https://gitlab.com (@wpeng)');
+      addLog('API', 'GET /api/v4/projects?topic=csm-modsets -> 6 个模块（2 Public / 2 Internal / 2 Private）', 'GET /api/v4/projects?topic=csm-modsets -> 6 projects');
+      addLog('SYNC', 'csm-core/watchdog-monitor 远端 main 领先本地 1 个提交 (7c41e09 -> 9a2d4f1)；外部源 github.com 已隔离', 'watchdog-monitor behind remote main (7c41e09 -> 9a2d4f1); external host isolated');
+    } else if (code === 'S3') {
+      state.configured = true;
+      state.authMode = 'pat';
+      state.diagError = null;
+      state.activeTab = 'catalog';
+      state.expandedCatId = 3104;
+      state.importDraft = { method: 'release', ref: 'v2.1.0-src-only' };
+      addLog('API', 'GET /api/v4/projects/3104/releases -> 校验 v2.1.0-src-only 发现 assets.links 为空（仅含自动源码包）', 'Release v2.1.0-src-only has empty assets.links; source archive excluded');
+    } else if (code === 'S4') {
+      state.configured = true;
+      state.authMode = 'pat';
+      state.diagError = null;
+      state.activeTab = state.hasWorkspace ? 'workspace' : 'catalog';
+      var dmm = state.workspaceItems.find(function (x) { return x.id === 'ws-dmm'; });
+      dmm.pendingPush = { projectId: 4092, fullPath: 'acme-ate/instr/dmm-agilent-34465a', visibility: 'internal', method: 'submodule' };
+      state.expandedWsId = 'ws-dmm';
+      addLog('API', 'POST /api/v4/projects -> 201 Created (#4092 acme-ate/instr/dmm-agilent-34465a)', 'Created empty GitLab project #4092');
+      addLog('GIT', '首次 git push -u origin main 网络中断，已记录远端仓库 #4092 待继续首次推送', 'Initial git push interrupted; recorded #4092 for idempotent resume');
+    } else if (code === 'S5') {
+      state.configured = true;
+      state.authMode = 'pat';
+      state.diagError = 'tls';
+      state.activeTab = state.hasWorkspace ? 'workspace' : 'catalog';
+      addLog('TLS', 'TLS 校验未通过：UNABLE_TO_VERIFY_LEAF_SIGNATURE，请配置自定义/自签名根证书 PEM 路径', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE; configure custom PEM root CA');
+    }
+
+    renderAll();
+  }
+
+  function getFilteredCatalog() {
+    if (!state.configured) return [];
+    var q = state.searchQuery.trim().toLowerCase();
+    return CATALOG_PROJECTS.filter(function (p) {
+      if (state.authMode === 'anon' && p.visibility !== 'public') return false;
+      if (state.visFilter !== 'all' && p.visibility !== state.visFilter) return false;
+      if (state.nsFilter !== 'all' && p.namespace !== state.nsFilter) return false;
+      if (state.starredOnly && !p.starred) return false;
+      if (q) {
+        var hay = (p.namespace + '/' + p.name + ' #' + p.id + ' ' + p.lv + ' ' + p.zhDesc + ' ' + p.enDesc).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function isConnHealthy() {
+    return Boolean(state.configured && !state.diagError);
+  }
+
+  function renderChrome() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    document.documentElement.setAttribute('lang', state.lang === 'zh' ? 'zh-CN' : 'en');
+    document.documentElement.style.setProperty('--sidebar-w', state.sidebarWidth + 'px');
+
+    var scLabels = {
+      S1: T('S1 未连接', 'S1 Disconnected'),
+      S2: T('S2 日常工作区', 'S2 Workspace'),
+      S3: T('S3 Release 校验', 'S3 Release Check'),
+      S4: T('S4 断点续推', 'S4 Resume Push'),
+      S5: T('S5 连接诊断', 'S5 Diagnostics')
+    };
+    document.getElementById('lblScenario').textContent = T('预设场景', 'Scenario');
+    document.querySelectorAll('#scenarioBar [data-scenario]').forEach(function (btn) {
+      var code = btn.getAttribute('data-scenario');
+      btn.textContent = scLabels[code];
+      btn.setAttribute('aria-pressed', String(state.scenario === code));
+    });
+
+    var noWsBtn = document.getElementById('switchNoWorkspace');
+    noWsBtn.setAttribute('aria-checked', String(!state.hasWorkspace));
+    document.getElementById('lblNoWorkspace').textContent = T('无工作区目录', 'No Workspace Folder');
+
+    document.querySelectorAll('#widthBar [data-width]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(Number(btn.getAttribute('data-width')) === state.sidebarWidth));
+    });
+
+    document.getElementById('btnThemeToggle').textContent = state.theme === 'dark' ? T('主题: Dark', 'Theme: Dark') : T('主题: Light', 'Theme: Light');
+    document.getElementById('btnLangToggle').textContent = state.lang === 'zh' ? '中文 / EN' : 'EN / 中文';
+
+    document.getElementById('topWorkspaceChip').textContent = state.hasWorkspace ? 'ate-bench-controller' : T('无工作区目录', 'No Folder Open');
+    document.getElementById('topInstanceChip').textContent = state.configured ? shortHost(state.instanceUrl) : T('未连接 GitLab', 'Disconnected');
+    document.getElementById('topWidthReadout').textContent = 'Sidebar ' + state.sidebarWidth + 'px';
+
+    document.getElementById('sidebarTitle').textContent = T('CSM 模块（GitLab 版）', 'CSM Modules · GitLab');
+    document.getElementById('btnHeaderPublish').disabled = !state.hasWorkspace;
+
+    document.getElementById('menuRefreshOnline').textContent = T('刷新在线模块库', 'Refresh Module Catalog');
+    document.getElementById('menuRefreshLocal').textContent = T('重新扫描本地目录', 'Rescan Local Directories');
+    document.getElementById('menuSyncSubmodules').textContent = T('按本地 Submodule 同步配置', 'Sync Config from Submodules');
+    document.getElementById('menuRefreshLocal').disabled = !state.hasWorkspace;
+    document.getElementById('menuSyncSubmodules').disabled = !state.hasWorkspace;
+
+    /* Activity Bar Pending Count */
+    var attn = state.workspaceItems.filter(function (w) { return Boolean(w.remoteAhead || w.pendingPush); }).length;
+    var actBadge = document.getElementById('actBadge');
+    if (state.hasWorkspace && state.configured && attn > 0) {
+      actBadge.textContent = String(attn);
+      actBadge.hidden = false;
+    } else {
+      actBadge.hidden = true;
+    }
+
+    /* Connection Status Bar (Green for Connected/Anon, Red for Disconnected/Error) */
+    var connBar = document.getElementById('connStatusBar');
+    var connDot = document.getElementById('connDot');
+    var connHost = document.getElementById('connHostText');
+    var connBadge = document.getElementById('connStateBadge');
+    var sbDot = document.getElementById('statusBarDot');
+    var sbText = document.getElementById('statusBarGitlabText');
+
+    if (isConnHealthy()) {
+      connBar.setAttribute('data-conn-state', 'ok');
+      connDot.className = 'status-dot ok';
+      sbDot.className = 'status-dot ok';
+      connHost.textContent = shortHost(state.instanceUrl);
+      if (state.authMode === 'pat') {
+        connBadge.className = 'badge ok';
+        connBadge.textContent = '✓ ' + T('已连接 · @' + state.username, 'Connected · @' + state.username);
+        sbText.textContent = 'GitLab: ' + shortHost(state.instanceUrl) + ' (@' + state.username + ')';
+      } else {
+        connBadge.className = 'badge ok';
+        connBadge.textContent = '✓ ' + T('匿名公开', 'Public Only');
+        sbText.textContent = 'GitLab: ' + shortHost(state.instanceUrl) + ' (' + T('匿名', 'anon') + ')';
+      }
+    } else {
+      connBar.setAttribute('data-conn-state', 'err');
+      connDot.className = 'status-dot err';
+      sbDot.className = 'status-dot err';
+      if (!state.configured) {
+        connHost.textContent = T('未连接 GitLab 实例', 'GitLab Not Connected');
+        connBadge.className = 'badge err';
+        connBadge.textContent = '× ' + T('未连接', 'Disconnected');
+        sbText.textContent = T('GitLab: 未连接', 'GitLab: Disconnected');
+      } else {
+        connHost.textContent = shortHost(state.instanceUrl);
+        connBadge.className = 'badge err';
+        var errShort = state.diagError === 'tls' ? T('TLS 证书异常', 'TLS Error') : state.diagError === 'scope403' ? T('403 权限不足', '403 Scope') : T('离线不可达', 'Offline');
+        connBadge.textContent = '! ' + errShort;
+        sbText.textContent = 'GitLab: ' + errShort;
+      }
+    }
+
+    /* Primary View Tabs (Default Workspace; Locked to Catalog when No Workspace Folder) */
+    if (!state.hasWorkspace && state.activeTab !== 'catalog') {
+      state.activeTab = 'catalog';
+    }
+    var catAvailable = state.configured
+      ? (state.authMode === 'pat' ? CATALOG_PROJECTS.length : CATALOG_PROJECTS.filter(function (p) { return p.visibility === 'public'; }).length)
+      : 0;
+    var managedCount = state.workspaceItems.filter(function (x) { return x.kind !== 'unmanaged'; }).length;
+
+    var tabWs = document.getElementById('tabWorkspace');
+    var tabCat = document.getElementById('tabCatalog');
+    var tabMan = document.getElementById('tabManifest');
+
+    tabWs.innerHTML = esc(T('工作区', 'Workspace')) + (state.hasWorkspace ? ' <span class="tab-count tabular">' + state.workspaceItems.length + '</span>' : '');
+    tabCat.innerHTML = esc(T('模块库', 'Catalog')) + ' <span class="tab-count tabular">' + catAvailable + '</span>';
+    tabMan.innerHTML = esc(T('配置清单', 'Manifest')) + (state.hasWorkspace ? ' <span class="tab-count tabular">' + managedCount + '</span>' : '');
+
+    tabWs.disabled = !state.hasWorkspace;
+    tabMan.disabled = !state.hasWorkspace;
+
+    tabWs.setAttribute('aria-selected', String(state.activeTab === 'workspace'));
+    tabCat.setAttribute('aria-selected', String(state.activeTab === 'catalog'));
+    tabMan.setAttribute('aria-selected', String(state.activeTab === 'manifest'));
+
+    document.getElementById('statusWorkspaceText').textContent = state.hasWorkspace
+      ? T('工作区: ate-bench-controller', 'Workspace: ate-bench-controller')
+      : T('无工作区目录', 'No Workspace Folder');
+    document.getElementById('statusBranchText').hidden = !state.hasWorkspace;
+    document.getElementById('statusModeReadout').textContent = (state.theme === 'dark' ? 'Simeon Dark' : 'Simeon Light') + ' · ' + state.sidebarWidth + 'px';
+  }
+
+  function renderWorkspaceView() {
+    var html = '';
+    var pendingItem = state.workspaceItems.find(function (w) { return Boolean(w.pendingPush); });
+    var aheadItem = state.workspaceItems.find(function (w) { return Boolean(w.remoteAhead); });
+    var managedTotal = state.workspaceItems.filter(function (w) { return w.kind !== 'unmanaged'; }).length;
+
+    /* Compact Alert-Graded Top Summary Strip */
+    if (!state.configured) {
+      html +=
+        '<section class="summary-strip is-warning" id="wsSummaryBar">' +
+          '<div class="summary-row">' +
+            '<span class="section-tag"><span class="tag-pill cat-2"></span><span>! ' + esc(T('未连接实例 · 离线管理 ' + managedTotal + ' 项', 'Offline Local · ' + managedTotal + ' Managed')) + '</span></span>' +
+            '<button class="btn btn-primary btn-xs" data-act="open-conn" type="button">' + esc(T('连接 GitLab', 'Connect GitLab')) + '</button>' +
+          '</div>' +
+        '</section>';
+    } else if (state.diagError) {
+      var isBlockingErr = state.diagError === 'tls' || state.diagError === 'scope403';
+      var errDesc = state.diagError === 'tls'
+        ? '! ' + T('报错：证书链校验未通过，请配置自定义/自签名 PEM 根证书路径（保持完整 TLS 校验）。', 'Error: TLS verification failed. Specify your custom PEM root CA path.')
+        : state.diagError === 'scope403'
+          ? '! ' + T('报错：令牌权限不足（403），拉取需 read_api + read_repository，发布建仓需 api。', 'Error: Token lacks required scopes (403). Grant read_api, read_repository, or api.')
+          : '! ' + T('警示：当前无法连接 GitLab 实例，已切换至本地缓存快照降级浏览。', 'Warning: GitLab instance unreachable; using cached catalog snapshot.');
+      var fixBtnLabel = state.diagError === 'tls'
+        ? T('配置根证书', 'Set Root CA')
+        : state.diagError === 'scope403'
+          ? T('更新令牌', 'Update PAT')
+          : T('重试连接', 'Retry');
+      html +=
+        '<section class="summary-strip ' + (isBlockingErr ? 'is-danger' : 'is-warning') + '" id="wsSummaryBar">' +
+          '<div class="summary-row">' +
+            '<div class="vis-pills" role="group" aria-label="异常诊断切换">' +
+              '<button class="btn-chip" data-diag="tls" aria-pressed="' + (state.diagError === 'tls') + '" type="button">' + esc(T('TLS 证书', 'TLS CA')) + '</button>' +
+              '<button class="btn-chip" data-diag="scope403" aria-pressed="' + (state.diagError === 'scope403') + '" type="button">' + esc(T('403 权限', '403 Scope')) + '</button>' +
+              '<button class="btn-chip" data-diag="offline" aria-pressed="' + (state.diagError === 'offline') + '" type="button">' + esc(T('离线缓存', 'Offline')) + '</button>' +
+            '</div>' +
+            '<button class="btn btn-primary btn-xs" data-act="fix-diag" type="button">' + esc(fixBtnLabel) + '</button>' +
+          '</div>' +
+          '<p class="summary-text">' + esc(errDesc) + '</p>' +
+        '</section>';
+    } else if (pendingItem) {
+      html +=
+        '<section class="summary-strip is-warning" id="wsSummaryBar">' +
+          '<div class="summary-row">' +
+            '<span class="section-tag"><span class="tag-pill cat-2"></span><span class="tabular">! ' + esc(T('远端空仓 #' + pendingItem.pendingPush.projectId + ' 待首次推送', 'Repo #' + pendingItem.pendingPush.projectId + ' Awaits Push')) + '</span></span>' +
+            '<button class="btn btn-primary btn-xs" data-act="resume-push" data-id="' + esc(pendingItem.id) + '" type="button">' + esc(T('继续首次推送', 'Resume Push')) + '</button>' +
+          '</div>' +
+        '</section>';
+    } else {
+      var syncedCount = state.workspaceItems.length - (aheadItem ? 1 : 0);
+      html +=
+        '<section class="summary-strip" id="wsSummaryBar">' +
+          '<div class="summary-row">' +
+            '<span class="section-tag"><span class="tag-pill"></span><span class="tabular">' + esc(T('就绪 ' + syncedCount + '/' + state.workspaceItems.length + ' · 受管 ' + managedTotal + ' 项', 'Ready ' + syncedCount + '/' + state.workspaceItems.length + ' · ' + managedTotal + ' Managed')) + '</span></span>' +
+            (aheadItem
+              ? '<button class="btn btn-primary btn-xs" data-act="update-mod" data-id="' + esc(aheadItem.id) + '" type="button">' + esc(T('同步更新', 'Update')) + '</button>'
+              : '<button class="btn btn-secondary btn-xs" data-act="goto-catalog" type="button">' + esc(T('浏览模块库', 'Browse Catalog')) + '</button>') +
+          '</div>' +
+        '</section>';
+    }
+
+    html += '<div class="mod-list" id="wsModuleList">';
+    state.workspaceItems.forEach(function (item) {
+      var isExp = state.expandedWsId === item.id;
+      var icoClass = 'mod-type-ico';
+      var icoSvg = SVG.cubeOk;
+      var badgeHtml = '';
+      var cardExtra = '';
+
+      if (item.pendingPush) {
+        icoClass += ' err';
+        icoSvg = SVG.resumePush;
+        badgeHtml = '<span class="badge err tabular">! ' + esc(T('待继续推送', 'Resume Push')) + '</span>';
+        cardExtra = ' err-bar';
+      } else if (item.remoteAhead && state.configured) {
+        icoClass += ' warn';
+        icoSvg = SVG.upArrow;
+        badgeHtml = '<span class="badge warn">↑ ' + esc(T('可更新', 'Update')) + '</span>';
+        cardExtra = ' warn-bar';
+      } else if (item.kind === 'external') {
+        icoClass += ' info';
+        icoSvg = SVG.shield;
+        badgeHtml = '<span class="badge info">! ' + esc(T('外部源隔离', 'Isolated')) + '</span>';
+      } else if (item.kind === 'local') {
+        icoClass += ' slate';
+        icoSvg = SVG.localBox;
+        badgeHtml = '<span class="badge slate">⌂ ' + esc(T('本地模块', 'Local')) + '</span>';
+      } else if (item.kind === 'unmanaged') {
+        icoClass += ' violet';
+        icoSvg = SVG.folderPlus;
+        badgeHtml = '<span class="badge violet">+ ' + esc(T('未纳管', 'Unmanaged')) + '</span>';
+        cardExtra = ' violet-bar';
+      } else {
+        icoClass += ' ok';
+        icoSvg = SVG.cubeOk;
+        badgeHtml = '<span class="badge ok">✓ ' + esc(T('已同步', 'Synced')) + '</span>';
+      }
+
+      var subLine = [];
+      if (item.namespace) subLine.push('@' + item.namespace);
+      else subLine.push(item.path);
+      if (item.kind === 'external') subLine.push(item.foreignHost);
+      else if (item.ref) subLine.push(item.method + ' · ' + item.ref);
+      subLine.push(item.lv);
+
+      var lockMarkup = item.kind !== 'unmanaged'
+        ? '<span class="lock-ind" title="' + esc(item.locked ? T('已只读锁定', 'Read-only locked') : T('未锁定', 'Unlocked')) + '">' + (item.locked ? SVG.lockClosed : SVG.lockOpen) + '</span>'
+        : '';
+
+      html +=
+        '<article class="mod-card' + (isExp ? ' is-expanded' : '') + cardExtra + '">' +
+          '<button class="mod-summary" data-ws-toggle="' + esc(item.id) + '" aria-expanded="' + isExp + '" type="button">' +
+            '<span class="mod-left">' +
+              '<span class="left-bar" aria-hidden="true"></span>' +
+              '<span class="' + icoClass + '" aria-hidden="true">' + icoSvg + '</span>' +
+              '<span class="mod-main">' +
+                '<span class="mod-title-row">' +
+                  '<span class="mod-title">' + esc(item.name) + '</span>' +
+                  (item.projectId ? '<span class="mod-pid tabular">#' + item.projectId + '</span>' : '') +
+                  (item.pendingPush ? '<span class="mod-pid tabular">#' + item.pendingPush.projectId + '</span>' : '') +
+                '</span>' +
+                '<span class="mod-sub tabular">' + esc(subLine.join(' · ')) + '</span>' +
+              '</span>' +
+            '</span>' +
+            '<span class="mod-right">' +
+              '<span class="mod-right-top">' +
+                lockMarkup +
+                '<span class="exp-dot" aria-hidden="true">' + (isExp ? '−' : '+') + '</span>' +
+              '</span>' +
+              '<span class="mod-right-bottom">' + badgeHtml + '</span>' +
+            '</span>' +
+          '</button>';
+
+      if (isExp) {
+        var solidRow = '';
+        var quietRow = '';
+        var lockBtnHtml = '<button class="btn-quiet pin-right' + (item.locked ? ' warn-lock' : '') + '" data-act="toggle-lock" data-id="' + esc(item.id) + '" type="button">' + (item.locked ? SVG.lockOpen : SVG.lockClosed) + '<span>' + esc(item.locked ? T('解锁', 'Unlock') : T('锁定', 'Lock')) + '</span></button>';
+        if (item.pendingPush) {
+          solidRow =
+            '<button class="btn-quiet lead-sync" data-act="resume-push" data-id="' + esc(item.id) + '" type="button">' + SVG.resumePush + '<span>' + esc(T('继续首次推送', 'Resume Push')) + '</span></button>';
+          quietRow =
+            '<button class="btn-quiet" data-act="open-dir" data-path="' + esc(item.path) + '" type="button">' + SVG.openDir + '<span>' + esc(T('打开目录', 'Open Folder')) + '</span></button>';
+        } else if (item.kind === 'gitlab') {
+          solidRow =
+            (item.remoteAhead && state.configured
+              ? '<button class="btn-quiet lead-sync" data-act="update-mod" data-id="' + esc(item.id) + '" type="button">' + SVG.syncPull + '<span>' + esc(T('同步更新', 'Sync')) + '</span></button>'
+              : '') +
+            '<button class="btn-quiet" data-act="preview-ws-readme" data-id="' + esc(item.id) + '" title="' + esc(T('预览模块 README', 'Preview README')) + '" type="button">' + SVG.bookOpen + '<span>README</span></button>' +
+            lockBtnHtml;
+          quietRow =
+            '<button class="btn-quiet" data-act="switch-method" data-id="' + esc(item.id) + '" type="button">' + SVG.swap + '<span>' + esc(T('切换方式', 'Switch Method')) + '</span></button>' +
+            '<button class="btn-quiet" data-act="open-dir" data-path="' + esc(item.path) + '" type="button">' + SVG.openDir + '<span>' + esc(T('打开目录', 'Open Folder')) + '</span></button>' +
+            '<button class="btn-quiet danger" data-act="remove-mod" data-id="' + esc(item.id) + '" type="button">' + SVG.trash + '<span>' + esc(T('移除', 'Remove')) + '</span></button>';
+        } else if (item.kind === 'external') {
+          solidRow =
+            '<button class="btn-quiet" data-act="find-in-catalog" data-name="' + esc(item.name) + '" type="button">' + SVG.search + '<span>' + esc(T('查找替代', 'Find Replacement')) + '</span></button>' +
+            lockBtnHtml;
+          quietRow =
+            '<button class="btn-quiet" data-act="open-dir" data-path="' + esc(item.path) + '" type="button">' + SVG.openDir + '<span>' + esc(T('打开目录', 'Open Folder')) + '</span></button>' +
+            '<button class="btn-quiet danger" data-act="remove-mod" data-id="' + esc(item.id) + '" type="button">' + SVG.trash + '<span>' + esc(T('移除', 'Remove')) + '</span></button>';
+        } else if (item.kind === 'local') {
+          solidRow =
+            '<button class="btn-quiet lead-sync" data-act="open-publish" data-id="' + esc(item.id) + '" type="button">' + SVG.resumePush + '<span>' + esc(T('发布至 GitLab…', 'Publish…')) + '</span></button>' +
+            lockBtnHtml;
+          quietRow =
+            '<button class="btn-quiet" data-act="open-dir" data-path="' + esc(item.path) + '" type="button">' + SVG.openDir + '<span>' + esc(T('打开目录', 'Open Folder')) + '</span></button>' +
+            '<button class="btn-quiet danger" data-act="unregister-local" data-id="' + esc(item.id) + '" type="button">' + SVG.trash + '<span>' + esc(T('移除登记', 'Unregister')) + '</span></button>';
+        } else {
+          solidRow =
+            '<button class="btn-quiet lead-sync" data-act="open-publish" data-id="' + esc(item.id) + '" type="button">' + SVG.resumePush + '<span>' + esc(T('发布至 GitLab…', 'Publish…')) + '</span></button>' +
+            '<button class="btn-quiet" data-act="register-local" data-id="' + esc(item.id) + '" type="button">' + SVG.localBox + '<span>' + esc(T('登记本地模块', 'Register Local')) + '</span></button>';
+          quietRow =
+            '<button class="btn-quiet" data-act="open-dir" data-path="' + esc(item.path) + '" type="button">' + SVG.openDir + '<span>' + esc(T('打开目录', 'Open Folder')) + '</span></button>';
+        }
+
+        html +=
+          '<div class="mod-detail">' +
+            '<div class="divider-line"></div>' +
+            '<p class="mod-desc">' + esc(T(item.zhDesc, item.enDesc)) + '</p>' +
+            '<div class="kv-matrix tabular">' +
+              '<div class="kv-row"><span class="kv-key">' + esc(T('本地路径', 'Local Path')) + '</span><span class="kv-val">' + esc(item.path) + '</span></div>' +
+              '<div class="kv-row"><span class="kv-key">' + esc(T('引入与版本', 'Method & Ref')) + '</span><span class="kv-val">' + esc(item.pendingPush ? (item.pendingPush.fullPath + ' (' + T('待首次推送', 'Pending push') + ')') : (item.ref ? item.method + ' · ' + item.ref : item.method)) + '</span></div>' +
+            '</div>' +
+            '<div class="mod-actions-stack">' +
+              '<div class="action-row-solid">' + solidRow + '</div>' +
+              '<div class="action-row-quiet">' + quietRow + '</div>' +
+            '</div>' +
+          '</div>';
+      }
+
+      html += '</article>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  function renderCatalogView() {
+    if (!state.configured) {
+      return (
+        '<section class="empty-box" id="catEmptyUnconnected">' +
+          '<span class="section-tag"><span class="tag-pill cat-2"></span><span>' + esc(T('模块库未连接', 'Catalog Disconnected')) + '</span></span>' +
+          '<h4>' + esc(T('尚未配置 GitLab 实例', 'No GitLab Instance Configured')) + '</h4>' +
+          '<p class="mod-desc">' + esc(T('配置 HTTPS 实例地址后即可浏览公开模块；填入个人访问令牌（PAT）可进一步检索有权限的内部与私有模块。', 'Set an HTTPS instance URL to browse public modules, or add a PAT for internal and private projects.')) + '</p>' +
+          '<div class="action-row"><button class="btn btn-primary btn-compact" data-act="open-conn" type="button">' + esc(T('配置 GitLab 连接', 'Configure Connection')) + '</button></div>' +
+        '</section>'
+      );
+    }
+
+    var filtered = getFilteredCatalog();
+    var totalVisible = state.authMode === 'pat' ? CATALOG_PROJECTS.length : CATALOG_PROJECTS.filter(function (p) { return p.visibility === 'public'; }).length;
+    var nsList = ['all', 'csm-core', 'acme-ate', 'acme-ate/daq', 'acme-ate/legacy-rig', 'acme-ate/motion'];
+
+    var nsOptions = nsList.map(function (ns) {
+      return {
+        val: ns,
+        label: ns === 'all' ? T('命名空间: 全部组与子组', 'Namespace: All groups & subgroups') : '@' + ns
+      };
+    });
+
+    var html =
+      '<section class="summary-strip" id="catSummaryBar">' +
+        '<div class="summary-row">' +
+          '<span class="section-tag"><span class="tag-pill cat-3"></span><span class="tabular">' +
+            esc(T('模块库 ' + filtered.length + ' / ' + totalVisible + ' 项 · ' + (state.authMode === 'pat' ? '按账号权限' : '仅公开库'), 'Catalog ' + filtered.length + ' / ' + totalVisible + ' · ' + (state.authMode === 'pat' ? 'Account Scope' : 'Public Only'))) +
+          '</span></span>' +
+          (state.authMode === 'anon'
+            ? '<button class="btn btn-secondary btn-xs" data-act="open-conn" type="button">' + esc(T('配置 PAT', 'Set PAT')) + '</button>'
+            : (!state.hasWorkspace ? '<span class="badge info">! ' + esc(T('无工作区 · 仅浏览', 'Browse Only')) + '</span>' : '')) +
+        '</div>' +
+      '</section>' +
+      '<section class="filter-panel" id="catFilterBar">' +
+        '<div class="search-wrap">' +
+          '<span class="search-ico">' + SVG.search + '</span>' +
+          '<input class="input-ctrl" id="catSearchInput" type="search" value="' + esc(state.searchQuery) + '" placeholder="' + esc(T('搜索模块名、子组路径或 #ProjectID…', 'Search module, subgroup, or #ProjectID…')) + '" aria-label="' + esc(T('搜索模块库', 'Search catalog')) + '" />' +
+          (state.searchQuery ? '<button class="search-clear" id="btnClearSearch" type="button" aria-label="清空搜索">' + SVG.close + '</button>' : '') +
+        '</div>' +
+        '<div class="filter-row">' +
+          '<div class="vis-pills" role="group" aria-label="可见性筛选">' +
+            ['all', 'public', 'internal', 'private'].map(function (v) {
+              var lbl = v === 'all' ? T('全部', 'All') : v === 'public' ? T('公开', 'Public') : v === 'internal' ? T('内部', 'Internal') : T('私有', 'Private');
+              return '<button class="btn-chip" data-vis-filter="' + v + '" aria-pressed="' + (state.visFilter === v) + '" type="button">' + esc(lbl) + '</button>';
+            }).join('') +
+          '</div>' +
+          '<label class="switch-wrap" id="starSwitchWrap">' +
+            '<button class="switch-track" id="catStarSwitch" role="switch" aria-checked="' + state.starredOnly + '" type="button"><span class="switch-thumb"></span></button>' +
+            '<span>' + esc(T('仅看已收藏', 'Starred')) + '</span>' +
+          '</label>' +
+        '</div>' +
+        renderCustomSelect('catNs', state.nsFilter, nsOptions, T('按命名空间子组筛选', 'Filter by subgroup')) +
+      '</section>';
+
+    if (filtered.length === 0) {
+      html +=
+        '<div class="empty-box">' +
+          '<p class="mod-desc">' + esc(T('未找到匹配当前筛选条件的模块。', 'No modules match the active filters.')) + '</p>' +
+          '<div class="action-row"><button class="btn btn-secondary btn-compact" data-act="reset-filters" type="button">' + esc(T('重置筛选条件', 'Reset Filters')) + '</button></div>' +
+        '</div>';
+      return html;
+    }
+
+    html += '<div class="mod-list" id="catModuleList">';
+    filtered.forEach(function (proj) {
+      var isExp = state.expandedCatId === proj.id;
+      var installed = state.hasWorkspace && state.workspaceItems.some(function (w) { return w.projectId === proj.id; });
+      var catBadge = installed
+        ? '<span class="badge ok">✓ ' + esc(T('已安装', 'Installed')) + '</span>'
+        : '<span class="badge">' + esc(proj.lv) + '</span>';
+
+      html +=
+        '<article class="mod-card' + (isExp ? ' is-expanded' : '') + '">' +
+          '<button class="mod-summary" data-cat-toggle="' + proj.id + '" aria-expanded="' + isExp + '" type="button">' +
+            '<span class="mod-left">' +
+              '<span class="left-bar" aria-hidden="true"></span>' +
+              '<span class="mod-type-ico' + (installed ? ' ok' : '') + '" aria-hidden="true">' + SVG.cubeOk + '</span>' +
+              '<span class="mod-main">' +
+                '<span class="mod-title-row">' +
+                  '<span class="mod-title">' + esc(proj.name) + '</span>' +
+                  '<span class="mod-pid tabular">#' + proj.id + '</span>' +
+                '</span>' +
+                '<span class="mod-sub tabular">@' + esc(proj.namespace) + ' · ' + esc(visText(proj.visibility)) + '</span>' +
+              '</span>' +
+            '</span>' +
+            '<span class="mod-right">' +
+              '<span class="mod-right-top">' +
+                (proj.starred ? '<span class="star-ind" title="' + esc(T('已收藏', 'Starred')) + '">★</span>' : '') +
+                '<span class="exp-dot" aria-hidden="true">' + (isExp ? '−' : '+') + '</span>' +
+              '</span>' +
+              '<span class="mod-right-bottom">' + catBadge + '</span>' +
+            '</span>' +
+          '</button>';
+
+      if (isExp) {
+        var method = state.importDraft.method || DEFAULT_METHOD;
+        var verOpts = [];
+        if (method === 'release') {
+          if (proj.releases.length === 0) {
+            verOpts.push({ val: '__empty__', label: T('该项目未发布任何 GitLab Release', 'No GitLab Releases published'), blocked: true });
+          } else {
+            proj.releases.forEach(function (r) {
+              verOpts.push({ val: r.tag, label: T(r.zh, r.en), blocked: !r.hasLinks });
+            });
+          }
+        } else {
+          verOpts.push({ val: proj.defaultBranch, label: proj.defaultBranch + ' · ' + T('默认分支最新 (' + proj.headSha + ')', 'Default branch (' + proj.headSha + ')'), blocked: false });
+          proj.releases.forEach(function (r) {
+            verOpts.push({ val: r.tag, label: T('标签 ' + r.tag, 'Tag ' + r.tag), blocked: false });
+          });
+        }
+
+        var chosen = verOpts.find(function (o) { return o.val === state.importDraft.ref; }) || verOpts[0];
+        state.importDraft.ref = chosen.val;
+        var releaseBlocked = method === 'release' && chosen.blocked;
+        var fallbackRef = chosen.val === '__empty__' ? proj.defaultBranch : chosen.val;
+
+        html +=
+          '<div class="mod-detail cat-import-panel">' +
+            '<div class="divider-line"></div>' +
+            '<p class="mod-desc">' + esc(T(proj.zhDesc, proj.enDesc)) + '</p>' +
+            '<div class="kv-matrix tabular">' +
+              '<div class="kv-row"><span class="kv-key">' + esc(T('完整路径', 'Namespace')) + '</span><span class="kv-val">@' + esc(proj.namespace + '/' + proj.name) + ' (#' + proj.id + ')</span></div>' +
+              '<div class="kv-row"><span class="kv-key">' + esc(T('可见性与环境', 'Access & LV')) + '</span><span class="kv-val">' + esc(visText(proj.visibility) + ' · ' + proj.lv) + (proj.hasProxiedImg ? ' · ' + esc(T('含代理缓存图', 'Proxied diagram')) : '') + '</span></div>' +
+            '</div>' +
+            '<div class="import-console">' +
+              '<span class="field-label">' + esc(T('引入配置（默认 Copy）', 'Import Configuration (Default: Copy)')) + '</span>' +
+              '<div class="method-grid" role="group" aria-label="' + esc(T('引入方式选择', 'Import method')) + '">' +
+                ['copy', 'submodule', 'release'].map(function (m) {
+                  var active = method === m;
+                  var text = m === 'copy' ? 'Copy' : m === 'submodule' ? 'Submodule' : 'Release';
+                  return '<button class="method-opt" data-imp-method="' + m + '" aria-pressed="' + active + '" type="button">' + (active ? '✓ ' : '') + esc(text) + '</button>';
+                }).join('') +
+              '</div>' +
+              renderCustomSelect('impVer', chosen.val, verOpts, T('选择分支或版本', 'Select branch or version')) +
+              (releaseBlocked
+                ? '<div class="inline-warn" role="alert">' +
+                    '<span>! ' + esc(chosen.val === '__empty__'
+                      ? T('当前项目未发布任何 Release 附件，无法按 Release 安装。', 'No Releases found for this project; cannot install release assets.')
+                      : T('所选 ' + chosen.val + ' 仅含自动生成的源码压缩包（无 assets.links 发布附件），已阻断安装。', 'Release ' + chosen.val + ' only contains auto-generated source archives (no assets.links).')) +
+                    '</span>' +
+                    (state.hasWorkspace
+                      ? '<div><button class="btn btn-secondary btn-xs" data-act="fallback-copy" data-cat-id="' + proj.id + '" data-ref="' + esc(fallbackRef) + '" type="button">' + esc(T('改用 Copy 引入 ' + fallbackRef, 'Switch to Copy (' + fallbackRef + ')')) + '</button></div>'
+                      : '') +
+                  '</div>'
+                : '') +
+              (!state.hasWorkspace
+                ? '<span class="field-hint">! ' + esc(T('当前未打开本地工作区目录，可浏览详情与预览 README，引入按钮已禁用。', 'No workspace folder open. Browse and preview README; local import is disabled.')) + '</span>'
+                : '') +
+              '<div class="import-console-foot">' +
+                '<button class="btn btn-primary btn-compact" data-act="import-mod" data-cat-id="' + proj.id + '"' + ((!state.hasWorkspace || releaseBlocked) ? ' disabled' : '') + ' type="button">' +
+                  esc(T('引入至工作区', 'Import to Workspace')) +
+                '</button>' +
+                '<button class="btn-quiet" data-act="preview-cat-readme" data-cat-id="' + proj.id + '" title="' + esc(T('预览模块 README', 'Preview README')) + '" type="button">' +
+                  SVG.bookOpen + '<span>README</span>' +
+                '</button>' +
+                '<button class="btn-quiet icon-only' + (proj.starred ? ' is-starred' : '') + '" data-act="toggle-star" data-cat-id="' + proj.id + '" title="' + esc(proj.starred ? T('取消收藏', 'Unstar') : T('收藏模块', 'Star')) + '" aria-label="' + esc(proj.starred ? T('取消收藏', 'Unstar') : T('收藏模块', 'Star')) + '" type="button">' +
+                  (proj.starred ? SVG.starFilled : SVG.starOutline) +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      }
+
+      html += '</article>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  function buildYamlText() {
+    var managed = state.workspaceItems.filter(function (w) { return w.kind !== 'unmanaged'; });
+    var lines = ['# CSM Modules Manifest (GitLab Edition · PAT isolated in SecretStorage)', 'version: 3', 'root: csm', 'modules:'];
+    managed.forEach(function (m) {
+      var key = m.namespace ? (m.namespace + '/' + m.name) : m.name;
+      lines.push('  ' + key + ':');
+      lines.push('    path: ' + m.path);
+      lines.push('    method: ' + m.method);
+      lines.push('    source: "' + (m.source || '') + '"');
+      lines.push('    owner: "' + (m.namespace || '') + '"');
+      lines.push('    branch: "' + (m.branch || '') + '"');
+      lines.push('    ref: "' + (m.ref || '') + '"');
+      lines.push('    locked: ' + String(Boolean(m.locked)));
+    });
+    return lines.join('\n');
+  }
+
+  function renderManifestView() {
+    var managed = state.workspaceItems.filter(function (w) { return w.kind !== 'unmanaged'; });
+    var yamlText = buildYamlText();
+    return (
+      '<section class="summary-strip" id="manSummaryBar">' +
+        '<div class="man-header-meta">' +
+          '<span class="section-tag"><span class="tag-pill cat-4"></span><span class="tabular">' + esc(T('受管配置 ' + managed.length + ' 项 · Schema v3', managed.length + ' Managed Entries · Schema v3')) + '</span></span>' +
+          '<div class="man-path-line tabular">' + SVG.fileCode + '<span>csm/csm-modules.yaml</span></div>' +
+        '</div>' +
+        '<div class="man-actions-grid">' +
+          '<button class="btn btn-secondary btn-compact" data-act="focus-yaml-editor" type="button">' + esc(T('在编辑器查看', 'View in Editor')) + '</button>' +
+          '<button class="btn btn-primary btn-compact" data-act="copy-yaml" type="button">' + esc(T('复制 YAML', 'Copy YAML')) + '</button>' +
+        '</div>' +
+      '</section>' +
+      '<div class="kv-matrix tabular" id="manMatrix">' +
+        managed.map(function (m) {
+          var key = m.namespace ? (m.namespace + '/' + m.name) : m.name;
+          return '<div class="kv-row"><span class="kv-key">' + esc(m.method) + '</span><span class="kv-val">' + esc(key) + (m.ref ? ' @ ' + esc(m.ref) : '') + '</span></div>';
+        }).join('') +
+      '</div>' +
+      '<pre class="yaml-block tabular" id="manYamlCode">' + esc(yamlText) + '</pre>'
+    );
+  }
+
+  function renderEditorAndOutput() {
+    var tabYaml = document.getElementById('edTabYaml');
+    var tabLog = document.getElementById('edTabCsmlog');
+    var tabRd = document.getElementById('edTabReadme');
+
+    if (!state.hasWorkspace && state.editorTab !== 'readme') {
+      tabYaml.hidden = true;
+      tabLog.hidden = true;
+      tabRd.hidden = false;
+      state.editorTab = 'readme';
+    } else {
+      tabYaml.hidden = !state.hasWorkspace;
+      tabLog.hidden = !state.hasWorkspace;
+      tabRd.hidden = false;
+    }
+
+    tabYaml.setAttribute('aria-selected', String(state.editorTab === 'yaml'));
+    tabLog.setAttribute('aria-selected', String(state.editorTab === 'csmlog'));
+    tabRd.setAttribute('aria-selected', String(state.editorTab === 'readme'));
+
+    document.getElementById('yamlDirtyDot').hidden = !state.yamlDirty;
+    document.getElementById('edTabReadmeLabel').textContent = 'README.md · ' + state.readmeTarget.name;
+
+    var crumbs = document.getElementById('editorBreadcrumbs');
+    var body = document.getElementById('editorBody');
+
+    if (state.editorTab === 'yaml' && state.hasWorkspace) {
+      crumbs.textContent = 'ate-bench-controller / csm / csm-modules.yaml' + (state.highlightedKey ? ' / ' + state.highlightedKey : '');
+      var managed = state.workspaceItems.filter(function (w) { return w.kind !== 'unmanaged'; });
+      var rows = [
+        { hl: false, html: '<span class="tok-c">' + esc(T('# CSM 模块配置清单（PAT 仅保存在 VS Code SecretStorage，不写入仓库）', '# CSM Modules Manifest (PAT stays isolated in VS Code SecretStorage)')) + '</span>' },
+        { hl: false, html: '<span class="tok-k">version</span>: <span class="tok-n">3</span>' },
+        { hl: false, html: '<span class="tok-k">root</span>: <span class="tok-s">csm</span>' },
+        { hl: false, html: '<span class="tok-k">modules</span>:' }
+      ];
+      managed.forEach(function (m) {
+        var key = m.namespace ? (m.namespace + '/' + m.name) : m.name;
+        var isHl = state.highlightedKey === key;
+        rows.push({ hl: isHl, html: '  <span class="tok-k">' + esc(key) + '</span>:' });
+        rows.push({ hl: isHl, html: '    <span class="tok-k">path</span>: <span class="tok-s">' + esc(m.path) + '</span>' });
+        rows.push({ hl: isHl, html: '    <span class="tok-k">method</span>: <span class="tok-s">' + esc(m.method) + '</span>' });
+        rows.push({ hl: isHl, html: '    <span class="tok-k">source</span>: <span class="tok-s">"' + esc(m.source || '') + '"</span>' });
+        rows.push({ hl: isHl, html: '    <span class="tok-k">owner</span>: <span class="tok-s">"' + esc(m.namespace || '') + '"</span>' });
+        rows.push({ hl: isHl, html: '    <span class="tok-k">branch</span>: <span class="tok-s">"' + esc(m.branch || '') + '"</span>' });
+        rows.push({ hl: isHl, html: '    <span class="tok-k">ref</span>: <span class="tok-s">"' + esc(m.ref || '') + '"</span>' });
+        rows.push({ hl: isHl, html: '    <span class="tok-k">locked</span>: <span class="tok-n">' + String(Boolean(m.locked)) + '</span>' });
+      });
+
+      body.innerHTML =
+        '<table class="code-table tabular"><tbody>' +
+          rows.map(function (r, idx) {
+            return '<tr class="code-line' + (r.hl ? ' is-hl' : '') + '"><td class="ln-col">' + (idx + 1) + '</td><td class="src-col">' + r.html + '</td></tr>';
+          }).join('') +
+        '</tbody></table>';
+    } else if (state.editorTab === 'csmlog' && state.hasWorkspace) {
+      crumbs.textContent = 'ate-bench-controller / logs / bench-session.csmlog';
+      var logRows = [
+        { ln: 1, html: '<span class="tok-c">// CSM Runtime Telemetry Log · Station #02</span>' },
+        { ln: 2, html: '<span class="tok-n">[10:42:01.004]</span> <span class="tok-k">[Sync-Call]</span>  Controller -&gt; watchdog-monitor :: <span class="tok-s">"StartHeartbeat"</span> | interval=250ms' },
+        { ln: 3, html: '<span class="tok-n">[10:42:01.018]</span> <span class="tok-k">[State-Ack]</span>  watchdog-monitor ==&gt; <span class="tok-s">"Armed"</span>' },
+        {
+          ln: 4,
+          html: '<span class="tok-n">[10:42:01.268]</span> <span class="tok-k">[Periodic]</span>   ni-daqmx-worker -&gt; <span class="tok-s">"AcquireBatch"</span> | ch=AI0..AI7, samples=1024' +
+            '<button class="fold-btn tabular" data-fold="A" type="button">' + (state.foldBlockA ? '▸ ×24 ' + esc(T('周期采样已折叠 · 点击展开', 'repeats folded · expand')) : '▾ ' + esc(T('收起重复日志', 'collapse repeats'))) + '</button>'
+        }
+      ];
+      if (!state.foldBlockA) {
+        logRows.push({ ln: 5, html: '<span class="tok-n">[10:42:01.518]</span> <span class="tok-k">[Periodic]</span>   ni-daqmx-worker -&gt; <span class="tok-s">"AcquireBatch"</span> | ch=AI0..AI7, samples=1024' });
+        logRows.push({ ln: 6, html: '<span class="tok-n">[10:42:01.768]</span> <span class="tok-k">[Periodic]</span>   ni-daqmx-worker -&gt; <span class="tok-s">"AcquireBatch"</span> | ch=AI0..AI7, samples=1024' });
+      }
+      logRows.push({ ln: 28, html: '<span class="tok-n">[10:42:07.310]</span> <span class="tok-k">[Broadcast]</span>  tcp-router ==&gt; <span class="tok-s">"LinkVerified"</span> | peer=192.168.10.24:5020' });
+      body.innerHTML =
+        '<table class="code-table tabular"><tbody>' +
+          logRows.map(function (r) {
+            return '<tr class="code-line"><td class="ln-col">' + r.ln + '</td><td class="src-col">' + r.html + '</td></tr>';
+          }).join('') +
+        '</tbody></table>';
+    } else {
+      var rt = state.readmeTarget;
+      crumbs.textContent = shortHost(state.instanceUrl) + ' / ' + rt.namespace + ' / ' + rt.name + ' / README.md';
+      body.innerHTML =
+        '<article class="readme-doc">' +
+          '<div class="readme-meta-bar tabular">' +
+            '<span>' + esc(shortHost(state.instanceUrl) + '/' + rt.namespace + '/' + rt.name + ' · #' + rt.id) + '</span>' +
+            '<span class="badge info">' + esc(visText(rt.visibility) + ' · ' + rt.lv) + '</span>' +
+          '</div>' +
+          '<span class="section-tag"><span class="tag-pill cat-1"></span><span>MODULE DOCUMENTATION</span></span>' +
+          '<h3>@' + esc(rt.namespace + '/' + rt.name) + '</h3>' +
+          '<p class="readme-prose">' + esc(T('标准化 CSM 测控功能模块，遵循队列消息驱动架构，支持同步应答（-&gt;）、异步投递（-&gt;|）与状态广播，兼容 .csmlog 重复日志折叠分析。', 'Standardized CSM instrument module with synchronous/asynchronous message routing, resource cleanup, and .csmlog telemetry output.')) + '</p>' +
+          '<div class="diagram-box">' +
+            '<div class="diagram-cap tabular">' +
+              '<span>./docs/message-topology.svg</span>' +
+              '<span>' + esc(T('扩展宿主认证代取 · 本地缓存渲染', 'Authenticated & cached by extension host')) + '</span>' +
+            '</div>' +
+            '<svg viewBox="0 0 540 88" width="100%" height="88" role="img" aria-label="CSM Message Topology">' +
+              '<rect x="6" y="18" width="144" height="52" rx="4" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2"/>' +
+              '<text x="78" y="42" text-anchor="middle" fill="currentColor" font-size="12">Station Host</text>' +
+              '<text x="78" y="58" text-anchor="middle" fill="currentColor" opacity="0.6" font-size="10.5">Sync / Broadcast</text>' +
+              '<line x1="150" y1="44" x2="204" y2="44" stroke="currentColor" stroke-width="1.4"/>' +
+              '<rect x="204" y="14" width="156" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/>' +
+              '<text x="282" y="41" text-anchor="middle" fill="currentColor" font-size="12.5" font-weight="500">' + esc(rt.name) + '.lvlib</text>' +
+              '<text x="282" y="58" text-anchor="middle" fill="currentColor" opacity="0.65" font-size="10.5">CSM Worker Loop</text>' +
+              '<line x1="360" y1="44" x2="408" y2="44" stroke="currentColor" stroke-opacity="0.5" stroke-dasharray="4 3" stroke-width="1.3"/>' +
+              '<rect x="408" y="18" width="126" height="52" rx="4" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2"/>' +
+              '<text x="471" y="42" text-anchor="middle" fill="currentColor" font-size="12">Hardware I/O</text>' +
+              '<text x="471" y="58" text-anchor="middle" fill="currentColor" opacity="0.6" font-size="10.5">VISA / DAQmx</text>' +
+            '</svg>' +
+          '</div>' +
+          '<pre class="yaml-block tabular">// .lvcsm invocation snippet\n' + esc(rt.name) + ' -&gt; "Initialize" | ch="AI0", rate=10000\n' + esc(rt.name) + ' -&gt;| "StartStream"</pre>' +
+        '</article>';
+    }
+
+    var outPanel = document.getElementById('outputPanel');
+    outPanel.classList.toggle('is-collapsed', state.outputCollapsed);
+    document.getElementById('lblOutProblems').textContent = T('问题 0', 'PROBLEMS 0');
+    document.getElementById('lblOutChannel').textContent = T('输出 · CSM GitLab', 'OUTPUT · CSM GitLab');
+    document.getElementById('lblOutTerminal').textContent = T('终端', 'TERMINAL');
+
+    var stream = document.getElementById('outputStream');
+    stream.innerHTML = state.logs.map(function (l) {
+      return '<div><span class="tok-c">[' + esc(l.ts) + ']</span> <span class="tok-k">[' + esc(l.tag) + ']</span> ' + esc(T(l.zh, l.en)) + '</div>';
+    }).join('');
+    stream.scrollTop = stream.scrollHeight;
+  }
+
+  function openConnSheet(expandCa) {
+    state.activeSheet = 'conn';
+    var backdrop = document.getElementById('sheetBackdrop');
+    var panel = document.getElementById('topSheetPanel');
+    var caOpen = Boolean(expandCa || state.caCertPath);
+    var draftMode = state.authMode;
+    var showPwd = false;
+
+    function draw() {
+      panel.innerHTML =
+        '<div class="sheet-header">' +
+          '<div class="sheet-title-wrap">' +
+            '<span class="section-tag"><span class="tag-pill"></span><span>GITLAB INSTANCE</span></span>' +
+            '<h4 id="sheetHeading">' + esc(T('GitLab 连接配置', 'GitLab Connection Settings')) + '</h4>' +
+          '</div>' +
+          '<button class="icon-btn" id="btnCloseSheet" type="button" aria-label="' + esc(T('关闭面板', 'Close')) + '">' + SVG.close + '</button>' +
+        '</div>' +
+        '<div class="form-field">' +
+          '<label class="field-label" for="inpInstanceUrl">' + esc(T('GitLab 实例地址（HTTPS）', 'GitLab Instance URL (HTTPS)')) + '</label>' +
+          '<input class="input-ctrl tabular" id="inpInstanceUrl" type="url" value="' + esc(state.instanceUrl || 'https://gitlab.com') + '" placeholder="https://gitlab.com" />' +
+          '<span class="field-hint">' + esc(T('支持 GitLab.com 或自建实例地址（含子路径），保存时自动去除末尾 / 与 /api/v4。', 'Supports gitlab.com or self-managed instances (including subpaths); trailing /api/v4 is stripped automatically.')) + '</span>' +
+          '<div class="field-err" id="errInstanceUrl" role="alert" hidden></div>' +
+        '</div>' +
+        '<div class="form-field">' +
+          '<span class="field-label">' + esc(T('访问模式', 'Access Mode')) + '</span>' +
+          '<div class="vis-pills">' +
+            '<button class="btn-chip" data-conn-mode="pat" aria-pressed="' + (draftMode === 'pat') + '" type="button">' + esc(T('个人访问令牌 (PAT)', 'Personal Access Token')) + '</button>' +
+            '<button class="btn-chip" data-conn-mode="anon" aria-pressed="' + (draftMode === 'anon') + '" type="button">' + esc(T('匿名公开模式', 'Public Anonymous')) + '</button>' +
+          '</div>' +
+        '</div>' +
+        (draftMode === 'pat'
+          ? '<div class="form-field">' +
+              '<label class="field-label" for="inpPatToken">' + esc(T('个人访问令牌（PAT）', 'Personal Access Token (PAT)')) + '</label>' +
+              '<div class="pwd-box">' +
+                '<input class="input-ctrl tabular" id="inpPatToken" type="' + (showPwd ? 'text' : 'password') + '" value="' + (state.configured && state.authMode === 'pat' ? 'glpat-8f92c10a-demo' : '') + '" placeholder="glpat-xxxxxxxxxxxxxxxx" autocomplete="off" />' +
+                '<button class="pwd-toggle" id="btnTogglePwd" type="button" title="' + esc(showPwd ? T('隐藏令牌', 'Hide token') : T('显示令牌', 'Show token')) + '" aria-label="' + esc(showPwd ? T('隐藏令牌', 'Hide token') : T('显示令牌', 'Show token')) + '">' + (showPwd ? SVG.eyeOff : SVG.eye) + '</button>' +
+              '</div>' +
+              '<span class="field-hint">' + esc(T('令牌经宿主验证后仅存入 VS Code SecretStorage，绝不写入配置文件或日志。', 'Verified by host and stored only in VS Code SecretStorage; never written to YAML or logs.')) + '</span>' +
+            '</div>'
+          : '') +
+        '<div class="ca-fold">' +
+          '<button class="ca-fold-btn" id="btnToggleCa" aria-expanded="' + caOpen + '" type="button">' +
+            '<span>' + esc(T('自定义/自签名根证书（PEM，可选）', 'Custom / Self-Signed Root CA (PEM, Optional)')) + '</span>' +
+            '<span>' + (caOpen ? '−' : '+') + '</span>' +
+          '</button>' +
+          (caOpen
+            ? '<div class="ca-fold-body">' +
+                '<label class="field-label" for="inpCaPath">' + esc(T('PEM 证书绝对路径', 'PEM Certificate Path')) + '</label>' +
+                '<input class="input-ctrl tabular" id="inpCaPath" type="text" value="' + esc(state.caCertPath || (expandCa ? 'C:\\certs\\custom-root-ca.pem' : '')) + '" placeholder="C:\\certs\\custom-root-ca.pem" />' +
+                '<span class="field-hint">' + esc(T('同步作用于 REST API 与 Git CLI (GIT_SSL_CAINFO)，保持完整 TLS 校验。', 'Shared by HTTPS REST client and Git CLI (GIT_SSL_CAINFO) with full TLS verification.')) + '</span>' +
+              '</div>'
+            : '') +
+        '</div>' +
+        '<div class="sheet-footer">' +
+          (state.configured && state.authMode === 'pat'
+            ? '<button class="btn btn-ghost btn-compact" id="btnClearPat" type="button">' + esc(T('清除令牌', 'Clear Token')) + '</button>'
+            : '') +
+          '<button class="btn btn-secondary btn-compact" id="btnCancelConn" type="button">' + esc(T('取消', 'Cancel')) + '</button>' +
+          '<button class="btn btn-primary btn-compact" id="btnSaveConn" type="button">' + esc(T('验证并保存', 'Verify & Save')) + '</button>' +
+        '</div>';
+
+      var urlInp = document.getElementById('inpInstanceUrl');
+      var errEl = document.getElementById('errInstanceUrl');
+
+      function validateUrl(normalize) {
+        var v = urlInp.value.trim();
+        if (!v) return { ok: false, msg: '! ' + T('请输入 GitLab 实例地址。', 'Enter a GitLab instance URL.') };
+        if (!/^https:\/\//i.test(v)) return { ok: false, msg: '! ' + T('为保护凭据安全，仅支持 https:// 开头的地址。', 'Only https:// URLs are supported for credential safety.') };
+        if (/@|[?#]/.test(v)) return { ok: false, msg: '! ' + T('实例地址不可包含账号密码、查询参数或 # 片段。', 'URL must not contain credentials, query strings, or fragments.') };
+        var clean = v.replace(/\/+$/, '').replace(/\/api\/v4$/i, '');
+        if (normalize) urlInp.value = clean;
+        return { ok: true, clean: clean };
+      }
+
+      urlInp.onblur = function () {
+        var r = validateUrl(true);
+        if (!r.ok) {
+          urlInp.classList.add('is-invalid');
+          errEl.textContent = r.msg;
+          errEl.hidden = false;
+        } else {
+          urlInp.classList.remove('is-invalid');
+          errEl.hidden = true;
+        }
+      };
+
+      urlInp.oninput = function () {
+        if (!errEl.hidden && validateUrl(false).ok) {
+          urlInp.classList.remove('is-invalid');
+          errEl.hidden = true;
+        }
+      };
+
+      panel.querySelectorAll('[data-conn-mode]').forEach(function (b) {
+        b.onclick = function () {
+          var curUrl = urlInp.value;
+          draftMode = b.getAttribute('data-conn-mode');
+          draw();
+          document.getElementById('inpInstanceUrl').value = curUrl;
+        };
+      });
+
+      var pwdBtn = document.getElementById('btnTogglePwd');
+      if (pwdBtn) {
+        pwdBtn.onclick = function () {
+          var curUrl = urlInp.value;
+          var curPat = document.getElementById('inpPatToken').value;
+          showPwd = !showPwd;
+          draw();
+          document.getElementById('inpInstanceUrl').value = curUrl;
+          document.getElementById('inpPatToken').value = curPat;
+        };
+      }
+
+      document.getElementById('btnToggleCa').onclick = function () {
+        var curUrl = urlInp.value;
+        caOpen = !caOpen;
+        draw();
+        document.getElementById('inpInstanceUrl').value = curUrl;
+      };
+
+      document.getElementById('btnCloseSheet').onclick = closeSheet;
+      document.getElementById('btnCancelConn').onclick = closeSheet;
+
+      var clearBtn = document.getElementById('btnClearPat');
+      if (clearBtn) {
+        clearBtn.onclick = function () {
+          state.authMode = 'anon';
+          state.diagError = null;
+          addLog('AUTH', '已清除当前实例 PAT 凭据，切换为匿名公开访问模式', 'Cleared PAT from SecretStorage; switched to public mode');
+          closeSheet();
+          renderAll();
+          showToast('已清除 PAT，切换为匿名公开模式', 'Cleared PAT; switched to public mode');
+        };
+      }
+
+      document.getElementById('btnSaveConn').onclick = function () {
+        var res = validateUrl(true);
+        if (!res.ok) {
+          urlInp.classList.add('is-invalid');
+          errEl.textContent = res.msg;
+          errEl.hidden = false;
+          urlInp.focus();
+          return;
+        }
+        var patInp = document.getElementById('inpPatToken');
+        var hasPat = draftMode === 'pat' && patInp && patInp.value.trim().length > 0;
+        var caInp = document.getElementById('inpCaPath');
+        if (caInp) state.caCertPath = caInp.value.trim();
+        state.instanceUrl = res.clean;
+        state.configured = true;
+        state.authMode = hasPat ? 'pat' : 'anon';
+        state.diagError = null;
+        if (patInp) patInp.value = '';
+        addLog('CONN', '连接验证通过 -> ' + res.clean + ' (' + (state.authMode === 'pat' ? '@' + state.username : 'public') + ')', 'Connected -> ' + res.clean);
+        closeSheet();
+        renderAll();
+        showToast('已连接 ' + shortHost(res.clean), 'Connected to ' + shortHost(res.clean));
+      };
+    }
+
+    backdrop.hidden = false;
+    draw();
+  }
+
+  function openPublishSheet(targetId) {
+    if (!state.hasWorkspace) return;
+    if (!state.configured || state.authMode !== 'pat') {
+      openConnSheet(false);
+      showToast('发布模块前请先配置 PAT 登录 GitLab', 'Sign in with a GitLab PAT before publishing');
+      return;
+    }
+
+    var candidates = state.workspaceItems.filter(function (w) { return w.kind === 'unmanaged' || w.kind === 'local'; });
+    if (candidates.length === 0) {
+      showToast('当前工作区没有待发布的本地模块', 'No local or unmanaged modules available to publish');
+      return;
+    }
+
+    state.activeSheet = 'publish';
+    var chosenItem = candidates.find(function (c) { return c.id === targetId; }) || candidates[0];
+    var nsIdx = 1;
+    var vis = 'internal';
+    var postMethod = 'submodule';
+    var simInterrupt = false;
+
+    var backdrop = document.getElementById('sheetBackdrop');
+    var panel = document.getElementById('topSheetPanel');
+
+    function drawPub() {
+      var ns = NAMESPACE_TARGETS[nsIdx];
+      var allowPublic = ns.maxVis === 'public';
+      var allowInternal = ns.maxVis === 'public' || ns.maxVis === 'internal';
+      if (vis === 'public' && !allowPublic) vis = allowInternal ? 'internal' : 'private';
+      if (vis === 'internal' && !allowInternal) vis = 'private';
+
+      var previewUrl = state.instanceUrl + '/' + ns.path + '/' + chosenItem.name + '.git';
+      var modOptions = candidates.map(function (c) {
+        return { val: c.id, label: c.name + ' (' + c.path + ')' };
+      });
+      var targetNsOptions = NAMESPACE_TARGETS.map(function (n, idx) {
+        return { val: String(idx), label: T(n.zh, n.en) };
+      });
+
+      panel.innerHTML =
+        '<div class="sheet-header">' +
+          '<div class="sheet-title-wrap">' +
+            '<span class="section-tag"><span class="tag-pill cat-2"></span><span>PUBLISH MODULE</span></span>' +
+            '<h4 id="sheetHeading">' + esc(T('发布模块至 GitLab', 'Publish Module to GitLab')) + '</h4>' +
+          '</div>' +
+          '<button class="icon-btn" id="btnCloseSheet" type="button" aria-label="' + esc(T('关闭面板', 'Close')) + '">' + SVG.close + '</button>' +
+        '</div>' +
+        '<div class="form-field">' +
+          '<span class="field-label">' + esc(T('待发布本地目录', 'Local Module Directory')) + '</span>' +
+          renderCustomSelect('pubMod', chosenItem.id, modOptions, T('待发布本地目录', 'Local Module Directory')) +
+        '</div>' +
+        '<div class="form-field">' +
+          '<span class="field-label">' + esc(T('目标个人空间或组／子组', 'Target Personal or Group / Subgroup')) + '</span>' +
+          renderCustomSelect('pubNs', String(nsIdx), targetNsOptions, T('目标个人空间或组／子组', 'Target Personal or Group / Subgroup')) +
+          '<span class="field-hint tabular">' + esc(T('目标仓库: ', 'Target URL: ') + previewUrl) + '</span>' +
+        '</div>' +
+        '<div class="form-field">' +
+          '<span class="field-label">' + esc(T('仓库可见性级别', 'Project Visibility')) + '</span>' +
+          '<div class="method-grid" role="group" aria-label="可见性级别">' +
+            '<button class="method-opt" data-pub-vis="private" aria-pressed="' + (vis === 'private') + '" type="button">' + (vis === 'private' ? '✓ ' : '') + esc(T('私有 Private', 'Private')) + '</button>' +
+            '<button class="method-opt" data-pub-vis="internal" aria-pressed="' + (vis === 'internal') + '"' + (!allowInternal ? ' disabled' : '') + ' type="button">' + (vis === 'internal' ? '✓ ' : '') + esc(T('内部 Internal', 'Internal')) + '</button>' +
+            '<button class="method-opt" data-pub-vis="public" aria-pressed="' + (vis === 'public') + '"' + (!allowPublic ? ' disabled' : '') + ' type="button">' + (vis === 'public' ? '✓ ' : '') + esc(T('公开 Public', 'Public')) + '</button>' +
+          '</div>' +
+          (ns.maxVis !== 'public'
+            ? '<span class="field-hint">! ' + esc(T('受父组「' + ns.path + '」策略限制，最高可见性为 ' + ns.maxVis + '。', 'Capped at ' + ns.maxVis + ' by parent group "' + ns.path + '" policy.')) + '</span>'
+            : '') +
+        '</div>' +
+        '<div class="form-field">' +
+          '<span class="field-label">' + esc(T('发布后工作区纳管方式', 'Workspace Tracking Method')) + '</span>' +
+          '<div class="vis-pills">' +
+            '<button class="btn-chip" data-pub-method="submodule" aria-pressed="' + (postMethod === 'submodule') + '" type="button">Submodule</button>' +
+            '<button class="btn-chip" data-pub-method="copy" aria-pressed="' + (postMethod === 'copy') + '" type="button">Copy</button>' +
+          '</div>' +
+        '</div>' +
+        '<label class="switch-wrap" id="simInterruptWrap">' +
+          '<button class="switch-track" id="btnSimInterrupt" role="switch" aria-checked="' + simInterrupt + '" type="button"><span class="switch-thumb"></span></button>' +
+          '<span>' + esc(T('模拟建仓后首次推送中断', 'Simulate Interrupted Initial Push')) + '</span>' +
+        '</label>' +
+        '<div class="sheet-footer">' +
+          '<button class="btn btn-secondary btn-compact" id="btnCancelPub" type="button">' + esc(T('取消', 'Cancel')) + '</button>' +
+          '<button class="btn btn-primary btn-compact" id="btnConfirmPub" type="button">' + esc(T('创建仓库并推送', 'Create & Push')) + '</button>' +
+        '</div>';
+
+      document.getElementById('btnCloseSheet').onclick = closeSheet;
+      document.getElementById('btnCancelPub').onclick = closeSheet;
+
+      panel.querySelectorAll('[data-dd-trigger]').forEach(function (trig) {
+        trig.onclick = function (e) {
+          e.stopPropagation();
+          var id = trig.getAttribute('data-dd-trigger');
+          state.openDropdownId = state.openDropdownId === id ? null : id;
+          drawPub();
+        };
+      });
+      panel.querySelectorAll('[data-dd-opt]').forEach(function (optBtn) {
+        optBtn.onclick = function (e) {
+          e.stopPropagation();
+          var id = optBtn.getAttribute('data-dd-opt');
+          var val = optBtn.getAttribute('data-val');
+          state.openDropdownId = null;
+          if (id === 'pubMod') {
+            chosenItem = candidates.find(function (c) { return c.id === val; }) || candidates[0];
+          } else if (id === 'pubNs') {
+            nsIdx = Number(val);
+          }
+          drawPub();
+        };
+      });
+      panel.querySelectorAll('[data-pub-vis]').forEach(function (b) {
+        b.onclick = function () {
+          if (b.disabled) return;
+          vis = b.getAttribute('data-pub-vis');
+          drawPub();
+        };
+      });
+      panel.querySelectorAll('[data-pub-method]').forEach(function (b) {
+        b.onclick = function () {
+          postMethod = b.getAttribute('data-pub-method');
+          drawPub();
+        };
+      });
+      document.getElementById('btnSimInterrupt').onclick = function (e) {
+        e.preventDefault();
+        simInterrupt = !simInterrupt;
+        drawPub();
+      };
+
+      document.getElementById('btnConfirmPub').onclick = function () {
+        var newId = 4120;
+        var fullPath = ns.path + '/' + chosenItem.name;
+        if (simInterrupt) {
+          chosenItem.pendingPush = { projectId: newId, fullPath: fullPath, visibility: vis, method: postMethod };
+          state.activeTab = 'workspace';
+          state.expandedWsId = chosenItem.id;
+          addLog('API', 'POST /api/v4/projects -> 201 Created (#' + newId + ' ' + fullPath + ')', 'Created project #' + newId);
+          addLog('GIT', '首次 git push 中断，已保存远端项目 #' + newId + ' 待继续推送', 'Initial push interrupted; saved pending push state');
+          closeSheet();
+          renderAll();
+          showToast('远端空仓已创建，首次推送中断待恢复', 'Project created; initial push interrupted');
+        } else {
+          chosenItem.projectId = newId;
+          chosenItem.namespace = ns.path;
+          chosenItem.kind = 'gitlab';
+          chosenItem.method = postMethod;
+          chosenItem.branch = 'main';
+          chosenItem.ref = 'e51a09c';
+          chosenItem.locked = true;
+          chosenItem.pendingPush = null;
+          chosenItem.source = previewUrl;
+          chosenItem.zhDesc = '已发布至 ' + fullPath + ' 并纳入 csm-modules.yaml 管理。';
+          chosenItem.enDesc = 'Published to ' + fullPath + ' and recorded in csm-modules.yaml.';
+          state.activeTab = 'workspace';
+          state.expandedWsId = chosenItem.id;
+          state.editorTab = 'yaml';
+          state.highlightedKey = fullPath;
+          state.yamlDirty = true;
+          addLog('PUBLISH', '建仓并推送完成 -> ' + previewUrl + ' (#' + newId + ')', 'Published -> ' + previewUrl);
+          closeSheet();
+          renderAll();
+          showToast('已发布 ' + fullPath, 'Published ' + fullPath);
+        }
+      };
+    }
+
+    backdrop.hidden = false;
+    drawPub();
+  }
+
+  function closeSheet() {
+    state.activeSheet = null;
+    state.openDropdownId = null;
+    document.getElementById('sheetBackdrop').hidden = true;
+  }
+
+  function importCatalogProject(proj, method, refVal) {
+    if (!state.hasWorkspace) return;
+    var leafGroup = proj.namespace.split('/').pop();
+    var localPath = 'csm/' + leafGroup + '/' + proj.name;
+    var idx = state.workspaceItems.findIndex(function (w) { return w.projectId === proj.id; });
+    var entry = {
+      id: 'ws-' + proj.id,
+      projectId: proj.id,
+      namespace: proj.namespace,
+      name: proj.name,
+      path: localPath,
+      kind: 'gitlab',
+      method: method,
+      branch: proj.defaultBranch,
+      ref: refVal === proj.defaultBranch ? proj.headSha : refVal,
+      remoteHead: proj.headSha,
+      remoteAhead: false,
+      locked: true,
+      lv: proj.lv,
+      source: state.instanceUrl + '/' + proj.namespace + '/' + proj.name + '.git',
+      zhDesc: proj.zhDesc,
+      enDesc: proj.enDesc
+    };
+    if (idx >= 0) state.workspaceItems[idx] = entry;
+    else state.workspaceItems.unshift(entry);
+
+    state.activeTab = 'workspace';
+    state.expandedWsId = entry.id;
+    state.editorTab = 'yaml';
+    state.highlightedKey = proj.namespace + '/' + proj.name;
+    state.yamlDirty = true;
+    addLog('IMPORT', '已按 ' + method + ' 引入 ' + proj.namespace + '/' + proj.name + ' @ ' + entry.ref + ' -> ' + localPath, 'Imported ' + proj.namespace + '/' + proj.name + ' (' + method + ')');
+    renderAll();
+    showToast('已引入 ' + proj.namespace + '/' + proj.name, 'Imported ' + proj.namespace + '/' + proj.name);
+  }
+
+  function bindSidebarEvents() {
+    var scroll = document.getElementById('sidebarScroll');
+
+    scroll.querySelectorAll('[data-ws-toggle]').forEach(function (btn) {
+      btn.onclick = function () {
+        var id = btn.getAttribute('data-ws-toggle');
+        state.expandedWsId = state.expandedWsId === id ? null : id;
+        if (state.expandedWsId) {
+          var item = state.workspaceItems.find(function (w) { return w.id === id; });
+          if (item && item.kind !== 'unmanaged') {
+            state.highlightedKey = item.namespace ? (item.namespace + '/' + item.name) : item.name;
+          }
+        }
+        renderAll();
+      };
+    });
+
+    scroll.querySelectorAll('[data-cat-toggle]').forEach(function (btn) {
+      btn.onclick = function () {
+        var pid = Number(btn.getAttribute('data-cat-toggle'));
+        if (state.expandedCatId === pid) {
+          state.expandedCatId = null;
+        } else {
+          state.expandedCatId = pid;
+          state.importDraft = { method: DEFAULT_METHOD, ref: '' };
+        }
+        renderAll();
+      };
+    });
+
+    var sInput = document.getElementById('catSearchInput');
+    if (sInput) {
+      sInput.oninput = function () {
+        var pos = sInput.selectionStart;
+        state.searchQuery = sInput.value;
+        renderAll();
+        var next = document.getElementById('catSearchInput');
+        if (next) {
+          next.focus();
+          try { next.setSelectionRange(pos, pos); } catch (e) {}
+        }
+      };
+    }
+
+    var clearSearch = document.getElementById('btnClearSearch');
+    if (clearSearch) {
+      clearSearch.onclick = function () {
+        state.searchQuery = '';
+        renderAll();
+      };
+    }
+
+    scroll.querySelectorAll('[data-vis-filter]').forEach(function (b) {
+      b.onclick = function () {
+        state.visFilter = b.getAttribute('data-vis-filter');
+        state.openDropdownId = null;
+        renderAll();
+      };
+    });
+
+    scroll.querySelectorAll('[data-dd-trigger]').forEach(function (trig) {
+      trig.onclick = function (e) {
+        e.stopPropagation();
+        var id = trig.getAttribute('data-dd-trigger');
+        state.openDropdownId = state.openDropdownId === id ? null : id;
+        renderAll();
+      };
+    });
+
+    scroll.querySelectorAll('[data-dd-opt]').forEach(function (optBtn) {
+      optBtn.onclick = function (e) {
+        e.stopPropagation();
+        var id = optBtn.getAttribute('data-dd-opt');
+        var val = optBtn.getAttribute('data-val');
+        state.openDropdownId = null;
+        if (id === 'catNs') {
+          state.nsFilter = val;
+        } else if (id === 'impVer') {
+          state.importDraft.ref = val;
+        }
+        renderAll();
+      };
+    });
+
+    var starSw = document.getElementById('catStarSwitch');
+    if (starSw) {
+      starSw.onclick = function (e) {
+        e.preventDefault();
+        state.starredOnly = !state.starredOnly;
+        renderAll();
+      };
+    }
+
+    scroll.querySelectorAll('[data-imp-method]').forEach(function (b) {
+      b.onclick = function () {
+        state.importDraft.method = b.getAttribute('data-imp-method');
+        state.importDraft.ref = '';
+        state.openDropdownId = null;
+        renderAll();
+      };
+    });
+
+    scroll.querySelectorAll('[data-diag]').forEach(function (b) {
+      b.onclick = function () {
+        state.diagError = b.getAttribute('data-diag');
+        renderAll();
+      };
+    });
+
+    scroll.querySelectorAll('[data-act]').forEach(function (btn) {
+      btn.onclick = function () {
+        var act = btn.getAttribute('data-act');
+        if (act === 'open-conn') {
+          openConnSheet(false);
+        } else if (act === 'fix-diag') {
+          if (state.diagError === 'offline') {
+            state.diagError = null;
+            addLog('CONN', '连接恢复，已同步最新模块库快照', 'Connection restored');
+            renderAll();
+            showToast('GitLab 连接已恢复', 'GitLab connection restored');
+          } else {
+            openConnSheet(state.diagError === 'tls');
+          }
+        } else if (act === 'goto-catalog') {
+          state.activeTab = 'catalog';
+          renderAll();
+        } else if (act === 'find-in-catalog') {
+          state.activeTab = 'catalog';
+          state.searchQuery = '';
+          renderAll();
+          showToast('已切换至模块库', 'Switched to Catalog');
+        } else if (act === 'update-mod') {
+          var target = state.workspaceItems.find(function (w) { return w.id === btn.getAttribute('data-id'); });
+          if (target) {
+            target.ref = target.remoteHead;
+            target.remoteAhead = false;
+            state.editorTab = 'yaml';
+            state.highlightedKey = target.namespace + '/' + target.name;
+            state.yamlDirty = true;
+            addLog('UPDATE', '已更新 ' + target.name + ' 至 ' + target.ref + ' 并写回 csm-modules.yaml', 'Updated ' + target.name + ' to ' + target.ref);
+            renderAll();
+            showToast('已更新 ' + target.name + ' 至 ' + target.ref, 'Updated ' + target.name);
+          }
+        } else if (act === 'toggle-lock') {
+          var lockItem = state.workspaceItems.find(function (w) { return w.id === btn.getAttribute('data-id'); });
+          if (lockItem) {
+            lockItem.locked = !lockItem.locked;
+            state.editorTab = 'yaml';
+            state.highlightedKey = lockItem.namespace ? (lockItem.namespace + '/' + lockItem.name) : lockItem.name;
+            state.yamlDirty = true;
+            addLog('LOCK', (lockItem.locked ? '已锁定只读: ' : '已解除只读: ') + lockItem.path, (lockItem.locked ? 'Locked: ' : 'Unlocked: ') + lockItem.path);
+            renderAll();
+            showToast(lockItem.locked ? '已设为只读锁定' : '已解除只读锁定', lockItem.locked ? 'Read-only locked' : 'Unlocked');
+          }
+        } else if (act === 'switch-method') {
+          var swItem = state.workspaceItems.find(function (w) { return w.id === btn.getAttribute('data-id'); });
+          if (swItem) {
+            swItem.method = swItem.method === 'copy' ? 'submodule' : 'copy';
+            state.editorTab = 'yaml';
+            state.highlightedKey = swItem.namespace + '/' + swItem.name;
+            state.yamlDirty = true;
+            addLog('METHOD', swItem.name + ' 引入方式已切换为 ' + swItem.method, 'Switched ' + swItem.name + ' method to ' + swItem.method);
+            renderAll();
+            showToast('已切换为 ' + swItem.method, 'Switched to ' + swItem.method);
+          }
+        } else if (act === 'remove-mod') {
+          var rmId = btn.getAttribute('data-id');
+          var idx = state.workspaceItems.findIndex(function (w) { return w.id === rmId; });
+          if (idx >= 0) {
+            var removed = state.workspaceItems.splice(idx, 1)[0];
+            state.expandedWsId = null;
+            state.yamlDirty = true;
+            addLog('REMOVE', '已从工作区与配置清单移除 ' + removed.name, 'Removed ' + removed.name);
+            renderAll();
+            showToast('已移除 ' + removed.name, 'Removed ' + removed.name);
+          }
+        } else if (act === 'register-local') {
+          var unm = state.workspaceItems.find(function (w) { return w.id === btn.getAttribute('data-id'); });
+          if (unm) {
+            unm.kind = 'local';
+            unm.method = 'local';
+            unm.locked = false;
+            state.editorTab = 'yaml';
+            state.highlightedKey = unm.name;
+            state.yamlDirty = true;
+            addLog('LOCAL', '已将 ' + unm.path + ' 登记为本地模块 (method: local)', 'Registered ' + unm.path + ' as local module');
+            renderAll();
+            showToast('已登记为本地模块: ' + unm.name, 'Registered local module: ' + unm.name);
+          }
+        } else if (act === 'unregister-local') {
+          var loc = state.workspaceItems.find(function (w) { return w.id === btn.getAttribute('data-id'); });
+          if (loc) {
+            loc.kind = 'unmanaged';
+            loc.method = 'unmanaged';
+            state.yamlDirty = true;
+            addLog('LOCAL', '已从 csm-modules.yaml 移除登记（保留本地目录文件）: ' + loc.path, 'Unregistered local record; files kept');
+            renderAll();
+            showToast('已移除配置登记，保留本地目录', 'Removed manifest record; folder kept');
+          }
+        } else if (act === 'open-publish') {
+          openPublishSheet(btn.getAttribute('data-id'));
+        } else if (act === 'resume-push') {
+          var pItem = state.workspaceItems.find(function (w) { return w.id === btn.getAttribute('data-id'); });
+          if (pItem && pItem.pendingPush) {
+            var meta = pItem.pendingPush;
+            var nsParts = meta.fullPath.split('/');
+            nsParts.pop();
+            pItem.projectId = meta.projectId;
+            pItem.namespace = nsParts.join('/');
+            pItem.kind = 'gitlab';
+            pItem.method = meta.method || 'submodule';
+            pItem.branch = 'main';
+            pItem.ref = 'b81c30e';
+            pItem.locked = true;
+            pItem.source = state.instanceUrl + '/' + meta.fullPath + '.git';
+            pItem.pendingPush = null;
+            pItem.zhDesc = '已完成首次推送并写入 csm-modules.yaml（未重复调用建仓接口）。';
+            pItem.enDesc = 'Initial push completed idempotently and recorded in csm-modules.yaml.';
+            state.editorTab = 'yaml';
+            state.highlightedKey = meta.fullPath;
+            state.yamlDirty = true;
+            addLog('RESUME', '跳过重复建仓，直接向 #' + meta.projectId + ' 完成首次推送并更新配置清单', 'Resumed initial push to #' + meta.projectId);
+            renderAll();
+            showToast('首次推送已完成: ' + meta.fullPath, 'Initial push completed: ' + meta.fullPath);
+          }
+        } else if (act === 'open-dir') {
+          showToast('已请求在资源管理器定位: ' + btn.getAttribute('data-path'), 'Reveal in Explorer: ' + btn.getAttribute('data-path'));
+        } else if (act === 'preview-ws-readme') {
+          var wItem = state.workspaceItems.find(function (w) { return w.id === btn.getAttribute('data-id'); });
+          if (wItem) {
+            state.readmeTarget = { id: wItem.projectId || 1024, namespace: wItem.namespace || 'local', name: wItem.name, visibility: 'private', lv: wItem.lv, hasProxiedImg: true };
+            state.editorTab = 'readme';
+            addLog('README', '加载模块 README 预览 -> ' + wItem.name, 'Opened README preview -> ' + wItem.name);
+            renderEditorAndOutput();
+          }
+        } else if (act === 'preview-cat-readme') {
+          var cProj = CATALOG_PROJECTS.find(function (p) { return p.id === Number(btn.getAttribute('data-cat-id')); });
+          if (cProj) {
+            state.readmeTarget = { id: cProj.id, namespace: cProj.namespace, name: cProj.name, visibility: cProj.visibility, lv: cProj.lv, hasProxiedImg: cProj.hasProxiedImg };
+            state.editorTab = 'readme';
+            addLog('PROXY', '加载 #' + cProj.id + ' README 预览（私有相对图片已由宿主缓存代理）', 'Loaded README preview for #' + cProj.id);
+            renderEditorAndOutput();
+          }
+        } else if (act === 'toggle-star') {
+          var sProj = CATALOG_PROJECTS.find(function (p) { return p.id === Number(btn.getAttribute('data-cat-id')); });
+          if (sProj) {
+            sProj.starred = !sProj.starred;
+            addLog('STAR', (sProj.starred ? '已收藏 #' : '已取消收藏 #') + sProj.id + ' ' + sProj.name, (sProj.starred ? 'Starred #' : 'Unstarred #') + sProj.id);
+            renderAll();
+          }
+        } else if (act === 'import-mod' || act === 'fallback-copy') {
+          var impProj = CATALOG_PROJECTS.find(function (p) { return p.id === Number(btn.getAttribute('data-cat-id')); });
+          if (!impProj) return;
+          var useMethod = act === 'fallback-copy' ? 'copy' : (state.importDraft.method || DEFAULT_METHOD);
+          var useRef = act === 'fallback-copy' ? btn.getAttribute('data-ref') : (state.importDraft.ref || impProj.defaultBranch);
+          importCatalogProject(impProj, useMethod, useRef);
+        } else if (act === 'reset-filters') {
+          state.searchQuery = '';
+          state.visFilter = 'all';
+          state.nsFilter = 'all';
+          state.starredOnly = false;
+          renderAll();
+        } else if (act === 'focus-yaml-editor') {
+          state.editorTab = 'yaml';
+          renderEditorAndOutput();
+        } else if (act === 'copy-yaml') {
+          var txt = buildYamlText();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).catch(function () {});
+          }
+          showToast('已复制 csm-modules.yaml 内容', 'Copied csm-modules.yaml to clipboard');
+        }
+      };
+    });
+  }
+
+  function renderAll() {
+    renderChrome();
+    var scroll = document.getElementById('sidebarScroll');
+    if (state.activeTab === 'workspace') {
+      scroll.innerHTML = renderWorkspaceView();
+    } else if (state.activeTab === 'catalog') {
+      scroll.innerHTML = renderCatalogView();
+    } else {
+      scroll.innerHTML = renderManifestView();
+    }
+    bindSidebarEvents();
+    renderEditorAndOutput();
+  }
+
+  /* Global Control Wiring */
+  document.querySelectorAll('#scenarioBar [data-scenario]').forEach(function (btn) {
+    btn.onclick = function () { applyScenario(btn.getAttribute('data-scenario')); };
+  });
+
+  document.getElementById('switchNoWorkspace').onclick = function (e) {
+    e.preventDefault();
+    state.hasWorkspace = !state.hasWorkspace;
+    state.activeTab = state.hasWorkspace ? 'workspace' : 'catalog';
+    closeSheet();
+    renderAll();
+  };
+
+  document.querySelectorAll('#widthBar [data-width]').forEach(function (btn) {
+    btn.onclick = function () {
+      state.sidebarWidth = Number(btn.getAttribute('data-width'));
+      renderAll();
+    };
+  });
+
+  document.getElementById('btnThemeToggle').onclick = function () {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    renderAll();
+  };
+
+  document.getElementById('btnLangToggle').onclick = function () {
+    state.lang = state.lang === 'zh' ? 'en' : 'zh';
+    renderAll();
+  };
+
+  document.querySelectorAll('#viewTabs .nav-tab').forEach(function (tab) {
+    tab.onclick = function () {
+      if (tab.disabled) return;
+      state.activeTab = tab.getAttribute('data-tab');
+      renderAll();
+    };
+  });
+
+  document.getElementById('connStatusBar').onclick = function () {
+    if (state.activeSheet === 'conn') closeSheet();
+    else openConnSheet(false);
+  };
+  document.getElementById('btnHeaderConn').onclick = function () {
+    if (state.activeSheet === 'conn') closeSheet();
+    else openConnSheet(false);
+  };
+  document.getElementById('actAccountBtn').onclick = function () { openConnSheet(false); };
+  document.getElementById('actSettingsBtn').onclick = function () { openConnSheet(false); };
+  document.getElementById('statusBarGitlabBtn').onclick = function () { openConnSheet(false); };
+
+  document.getElementById('btnHeaderPublish').onclick = function () {
+    if (state.activeSheet === 'publish') closeSheet();
+    else openPublishSheet(null);
+  };
+
+  var refreshMenu = document.getElementById('refreshDropdown');
+  document.getElementById('btnRefreshMenu').onclick = function (e) {
+    e.stopPropagation();
+    refreshMenu.hidden = !refreshMenu.hidden;
+  };
+
+  refreshMenu.querySelectorAll('[data-refresh-mode]').forEach(function (item) {
+    item.onclick = function () {
+      var mode = item.getAttribute('data-refresh-mode');
+      refreshMenu.hidden = true;
+      if (mode === 'online') {
+        if (!state.configured) { openConnSheet(false); return; }
+        addLog('REFRESH', '已刷新在线模块库 (' + shortHost(state.instanceUrl) + ')', 'Refreshed online catalog');
+        showToast('已刷新在线模块库', 'Refreshed online catalog');
+      } else if (mode === 'local') {
+        addLog('SCAN', '已完成本地模块目录扫描 (maxDepth=3)', 'Rescanned local module directories');
+        showToast('已重新扫描本地模块目录', 'Rescanned local directories');
+      } else {
+        addLog('SUBMOD', '已按本地 Git Submodule HEAD 校验并同步 csm-modules.yaml', 'Synced manifest from local submodule HEADs');
+        showToast('已按本地 Submodule 同步配置', 'Synced manifest from local submodules');
+      }
+      renderEditorAndOutput();
+    };
+  });
+
+  document.addEventListener('click', function (e) {
+    if (!refreshMenu.hidden && !refreshMenu.contains(e.target) && e.target.id !== 'btnRefreshMenu') {
+      refreshMenu.hidden = true;
+    }
+    if (state.openDropdownId && !e.target.closest('[data-dd-wrap]')) {
+      var wasPublish = state.activeSheet === 'publish';
+      state.openDropdownId = null;
+      if (wasPublish) {
+        var openMenu = document.querySelector('#topSheetPanel .csm-select-menu');
+        if (openMenu) openMenu.remove();
+        var openWrap = document.querySelector('#topSheetPanel .csm-select.is-open');
+        if (openWrap) {
+          openWrap.classList.remove('is-open');
+          var t = openWrap.querySelector('.csm-select-trigger');
+          if (t) t.setAttribute('aria-expanded', 'false');
+        }
+      } else {
+        renderAll();
+      }
+    }
+  });
+
+  document.getElementById('sheetBackdrop').addEventListener('click', function (e) {
+    if (e.target.id === 'sheetBackdrop') closeSheet();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      refreshMenu.hidden = true;
+      if (state.openDropdownId) {
+        state.openDropdownId = null;
+        if (state.activeSheet !== 'publish') renderAll();
+        else {
+          var m = document.querySelector('#topSheetPanel .csm-select-menu');
+          if (m) m.remove();
+        }
+        return;
+      }
+      if (state.activeSheet) closeSheet();
+    }
+  });
+
+  document.querySelectorAll('.ed-tab[data-ed]').forEach(function (t) {
+    t.onclick = function () {
+      state.editorTab = t.getAttribute('data-ed');
+      renderEditorAndOutput();
+    };
+  });
+
+  document.getElementById('editorBody').addEventListener('click', function (e) {
+    var foldBtn = e.target.closest('[data-fold]');
+    if (foldBtn) {
+      state.foldBlockA = !state.foldBlockA;
+      renderEditorAndOutput();
+    }
+  });
+
+  document.getElementById('btnToggleOutput').onclick = function () {
+    state.outputCollapsed = !state.outputCollapsed;
+    renderEditorAndOutput();
+  };
+  document.getElementById('btnCollapseOutput').onclick = function () {
+    state.outputCollapsed = !state.outputCollapsed;
+    renderEditorAndOutput();
+  };
+  document.getElementById('btnClearLogs').onclick = function () {
+    state.logs = [];
+    renderEditorAndOutput();
+  };
+
+  document.querySelectorAll('[data-host-act]').forEach(function (b) {
+    b.onclick = function () {
+      showToast('当前原型聚焦于 CSM 模块侧边栏', 'Prototype focused on CSM Modules sidebar');
+    };
+  });
+
+  /* Splitter Drag & Reset */
+  (function () {
+    var splitter = document.getElementById('sidebarSplitter');
+    var dragging = false;
+    splitter.addEventListener('pointerdown', function (e) {
+      dragging = true;
+      splitter.classList.add('is-dragging');
+      splitter.setPointerCapture(e.pointerId);
+    });
+    splitter.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var rect = document.getElementById('csmSidebar').getBoundingClientRect();
+      var nextW = Math.max(280, Math.min(540, Math.round(e.clientX - rect.left)));
+      state.sidebarWidth = nextW;
+      renderChrome();
+    });
+    function stopDrag() {
+      dragging = false;
+      splitter.classList.remove('is-dragging');
+    }
+    splitter.addEventListener('pointerup', stopDrag);
+    splitter.addEventListener('pointercancel', stopDrag);
+    splitter.addEventListener('dblclick', function () {
+      state.sidebarWidth = 380;
+      renderAll();
+    });
+  })();
+
+  applyScenario('S2');
+})();
+</script>
+</body>
+</html>

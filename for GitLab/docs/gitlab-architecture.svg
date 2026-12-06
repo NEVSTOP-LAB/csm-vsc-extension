@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="gitlab-architecture-title gitlab-architecture-desc" id="gitlab-architecture-root">
-        <title id="gitlab-architecture-title">CSM 扩展 GitLab 内网版架构</title>
-        <desc id="gitlab-architecture-desc">语言功能独立复用，侧栏通过模块管理器执行本地工作区操作，并经 GitLab 适配层和 Git CLI 访问内网实例。</desc>
+        <title id="gitlab-architecture-title">CSM 扩展 GitLab 版架构</title>
+        <desc id="gitlab-architecture-desc">语言功能独立复用，侧栏通过模块管理器执行本地工作区操作，并经 GitLab 适配层和 Git CLI 访问配置的实例。</desc>
         <defs>
       <style>#gitlab-architecture-root { --paper: #f5f5f5;
       --ink: #2d3142;
@@ -92,7 +92,7 @@
           <rect x="1000" y="324" width="200" height="144" rx="6" fill="#f5f5f5"/>
           <rect x="1000" y="324" width="200" height="144" rx="6" fill="#ececec" stroke="#4f5d75"/>
           <rect x="1016" y="340" width="44" height="20" rx="2" fill="#f5f5f5"/>
-          <text x="1038" y="354" class="tag" text-anchor="middle">内网</text>
+          <text x="1038" y="354" class="tag" text-anchor="middle">远端</text>
           <text x="1016" y="392" class="node-name">GitLab 自建实例</text>
           <text x="1016" y="416" class="note">项目、仓库与发布附件</text>
         </g>
@@ -102,7 +102,7 @@
         <line x1="112" y1="680" x2="144" y2="680" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gitlab-architecture-arrow)"/>
         <text x="160" y="684" class="note">扩展内部调用</text>
         <line x1="280" y1="680" x2="312" y2="680" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#gitlab-architecture-arrow-link)"/>
-        <text x="328" y="684" class="note">连接内网实例</text>
+        <text x="328" y="684" class="note">连接 GitLab 实例</text>
         <rect x="448" y="672" width="16" height="16" rx="2" fill="#bf4520" fill-opacity="0.08" stroke="#bf4520"/>
         <text x="480" y="684" class="note">新增远端适配层</text>
       </svg>

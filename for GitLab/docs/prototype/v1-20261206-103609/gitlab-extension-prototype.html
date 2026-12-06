@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CSM Modules · GitLab 内网版（VS Code 整体工作台与液态玻璃侧栏原型）</title>
+<title>CSM Modules · GitLab 版（VS Code 整体工作台与液态玻璃侧栏原型）</title>
 <style>
   /* ==========================================================================
      VS Code Host Themes + Liquid Glass Sidebar Plugin Token System
@@ -16,7 +16,6 @@
     --radius-row: 14px;
     --radius-control: 10px;
     --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei UI', 'Segoe UI', sans-serif;
-    --font-serif: 'Instrument Serif', 'Georgia', 'Source Han Serif SC', 'Songti SC', serif;
     --font-mono: 'Cascadia Mono', 'SF Mono', 'Consolas', monospace;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -788,6 +787,8 @@
   }
 
   .conn-trigger {
+    --conn-ink: #FDA4AF;
+    --conn-bg: rgba(251, 113, 133, 0.14);
     width: 100%;
     display: flex;
     align-items: center;
@@ -807,6 +808,26 @@
 
   .conn-trigger:active {
     transform: scale(0.99);
+  }
+
+  .conn-trigger[data-connected="true"] {
+    --conn-ink: #86EFAC;
+    --conn-bg: rgba(74, 222, 128, 0.14);
+  }
+
+  [data-theme="light"] .conn-trigger {
+    --conn-ink: #9F1239;
+    --conn-bg: #FCE7EA;
+  }
+
+  [data-theme="light"] .conn-trigger[data-connected="true"] {
+    --conn-ink: #166534;
+    --conn-bg: #DCFCE7;
+  }
+
+  .conn-trigger .circle-icon {
+    background: var(--conn-bg);
+    color: var(--conn-ink);
   }
 
   .conn-left {
@@ -865,7 +886,7 @@
 
   .conn-sub {
     font-size: 12px;
-    color: var(--ink-3);
+    color: var(--conn-ink);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -915,6 +936,12 @@
 
   .seg-tab:hover {
     color: var(--ink-1);
+  }
+
+  .seg-tab:disabled,
+  .vsc-menu-item:disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
   }
 
   .seg-tab[aria-selected="true"] {
@@ -973,11 +1000,11 @@
      Strictly <= 2 container layers!
      ========================================================================== */
   .hero-card {
-    border-radius: var(--radius-card);
-    padding: 18px 18px 16px;
+    border-radius: var(--radius-row);
+    padding: 10px 12px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 6px;
     transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
   }
 
@@ -1022,17 +1049,14 @@
     gap: 10px;
   }
 
-  /* 2.1 & 2.2 Tier-1 Primary Stat / Serif Headline */
   .hero-title {
-    font-family: var(--font-serif);
-    font-size: 24px;
-    font-weight: 400;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
   }
 
   .hero-metric {
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--accent-ink);
     white-space: nowrap;
@@ -1052,17 +1076,9 @@
     color: var(--invert-muted);
   }
 
-  /* 5.2 Lightweight capsule progress / proportion bar (Single warm amber accent) */
-  .capsule-bar-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 2px 0;
-  }
-
   .capsule-track {
     width: 100%;
-    height: 7px;
+    height: 4px;
     border-radius: 999px;
     background: var(--track-bg);
     overflow: hidden;
@@ -1084,6 +1100,13 @@
     align-items: center;
     gap: 8px;
     padding-top: 2px;
+  }
+
+  .hero-card .hero-actions > button,
+  .import-actions > button {
+    min-height: 28px;
+    padding: 4px 8px;
+    font-size: 12px;
   }
 
   /* Buttons (Radius strictly smaller than card: 11px < 18px) */
@@ -1536,6 +1559,30 @@
     color: var(--invert-ink);
   }
 
+  .import-methods .method-btn {
+    color: var(--ink-1);
+    background: var(--btn-subtle-bg);
+    border: 1px solid var(--input-border);
+  }
+
+  .is-inverted .import-methods .method-btn {
+    color: var(--invert-ink);
+    background: var(--invert-ghost-bg);
+    border-color: var(--invert-track);
+  }
+
+  .import-methods .method-btn[aria-pressed="true"] {
+    color: var(--cta-ink);
+    background: var(--cta-bg);
+    border-color: transparent;
+  }
+
+  .is-inverted .import-methods .method-btn[aria-pressed="true"] {
+    color: var(--invert-cta-ink);
+    background: var(--invert-cta-bg);
+    border-color: transparent;
+  }
+
   .clean-select,
   .clean-input {
     width: 100%;
@@ -1583,6 +1630,11 @@
     white-space: nowrap;
   }
 
+  .import-actions .btn-cta:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
   /* Manifest YAML Preview Card */
   .yaml-card {
     border-radius: var(--radius-card);
@@ -1605,7 +1657,7 @@
   }
 
   /* ==========================================================================
-     Bottom Solid Action Sheet (Connection & Subgroup Publish Wizards)
+     Top Solid Action Sheet (Connection & Subgroup Publish Wizards)
      ========================================================================== */
   .sheet-scrim {
     position: absolute;
@@ -1615,7 +1667,7 @@
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
     display: flex;
-    align-items: flex-end;
+    align-items: flex-start;
     animation: fadeIn 180ms var(--ease-out);
   }
 
@@ -1625,18 +1677,18 @@
 
   .action-sheet {
     width: 100%;
-    max-height: 88%;
+    max-height: 100%;
     overflow-y: auto;
     scrollbar-width: none;
     background: var(--solid-bg);
     color: var(--ink-1);
-    border-radius: 20px 20px 0 0;
+    border-radius: 0 0 16px 16px;
     padding: 18px 18px 20px;
     display: flex;
     flex-direction: column;
     gap: 14px;
-    box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.18);
-    animation: slideUp 220ms var(--ease-out);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18);
+    animation: slideDown 220ms var(--ease-out);
   }
 
   .action-sheet > * {
@@ -1755,6 +1807,17 @@
     to { opacity: 1; transform: translateY(0); }
   }
 
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .vsc-tab[hidden],
+  .vsc-breadcrumbs[hidden],
+  .vsc-status-item[hidden] {
+    display: none;
+  }
+
   /* ==========================================================================
      6. Sidebar Container Query Adaptation (280px – 332px Narrow Sidebar)
      ========================================================================== */
@@ -1766,13 +1829,6 @@
     .plugin-scroll {
       padding: 8px 12px 24px;
       gap: 10px;
-    }
-    .hero-card {
-      padding: 15px 14px;
-      border-radius: 18px;
-    }
-    .hero-title {
-      font-size: 21px;
     }
     .seg-tab {
       padding: 0 5px;
@@ -2324,6 +2380,7 @@
       <button class="demo-pill" data-width="364" aria-pressed="true" type="button" id="btnWidthStd">364px</button>
       <button class="demo-pill" data-width="436" type="button" id="btnWidthWide">436px</button>
       <button class="demo-pill" id="langToggle" type="button"></button>
+      <button class="demo-pill" id="noFolderToggle" aria-pressed="false" type="button"></button>
     </div>
   </nav>
 
@@ -2372,7 +2429,7 @@
             </svg>
           </button>
           <!-- Active CSM Sidebar View Container (Actual images/activitybar-csm.svg path) -->
-          <button class="vsc-act-btn is-active" id="actCsmBtn" type="button" title="CSM 模块 (GitLab 内网版)" aria-label="CSM 模块">
+          <button class="vsc-act-btn is-active" id="actCsmBtn" type="button" title="CSM 模块 (GitLab 版)" aria-label="CSM 模块">
             <svg width="23" height="23" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <path d="M12 2.4L19.6 6.8V15.6L12 20L4.4 15.6V6.8L12 2.4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
               <path d="M4.6 6.9L12 11.2L19.4 6.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -2390,7 +2447,7 @@
         </div>
 
         <div class="vsc-act-group">
-          <button class="vsc-act-btn" id="actAccountBtn" type="button" title="内网 GitLab 账号状态" aria-label="账号">
+          <button class="vsc-act-btn" id="actAccountBtn" type="button" title="GitLab 账号状态" aria-label="账号">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M20 21a8 8 0 1 0-16 0"/><circle cx="12" cy="8" r="4"/>
             </svg>
@@ -2413,7 +2470,7 @@
                 <path d="M21 12a9 9 0 0 0-15.5-6.36L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.5 6.36L21 16"/><path d="M16 16h5v5"/>
               </svg>
             </button>
-            <button class="vsc-icon-btn" id="settingsBtn" type="button" title="内网 GitLab 连接与根证书设置" aria-label="内网连接设置">
+            <button class="vsc-icon-btn" id="settingsBtn" type="button" title="GitLab 连接与根证书设置" aria-label="连接设置">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/>
               </svg>
@@ -2445,7 +2502,7 @@
           <header class="plugin-header">
             <button class="conn-trigger" id="connPillBtn" type="button">
               <span class="conn-left">
-                <span class="circle-icon sm accent" aria-hidden="true">
+                <span class="circle-icon sm" aria-hidden="true">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M22 13.29l-3.33-10a.42.42 0 0 0-.8 0L15.33 11H8.67L6.13 3.29a.42.42 0 0 0-.8 0L2 13.29a.84.84 0 0 0 .3.94L12 21l9.7-6.77a.84.84 0 0 0 .3-.94z"/>
                   </svg>
@@ -2476,7 +2533,7 @@
           <!-- Polite Status Toast -->
           <div class="toast-pill" id="toastHost" role="status" aria-live="polite" hidden></div>
 
-          <!-- Bottom Solid Action Sheet (Connection & Subgroup Publish) -->
+          <!-- Top Solid Action Sheet (Connection & Subgroup Publish) -->
           <div class="sheet-scrim" id="sheetScrim" hidden>
             <section class="action-sheet" id="sheetDialog" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></section>
           </div>
@@ -2547,14 +2604,14 @@
     <!-- 3. VS Code Bottom Status Bar -->
     <footer class="vsc-statusbar">
       <div class="vsc-status-left">
-        <span class="vsc-remote-chip">CSM Workspace</span>
-        <span class="vsc-status-item">
+        <span class="vsc-remote-chip" id="statusWorkspace"></span>
+        <span class="vsc-status-item" id="statusBranch">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M6 8.5v7"/><path d="M18 10.5c0 4.5-12 2.5-12 5"/>
           </svg>
           <span>main*</span>
         </span>
-        <button class="vsc-status-item" id="statusGitlabBtn" type="button" title="点击打开内网 GitLab 连接设置">
+        <button class="vsc-status-item" id="statusGitlabBtn" type="button" title="点击打开 GitLab 连接设置">
           <span id="statusGitlabText">GitLab: gitlab.corp.local (@zhangsan)</span>
         </button>
       </div>
@@ -2641,7 +2698,7 @@
       branch: 'main',
       starred: true,
       hasPrivateDiagram: false,
-      zhDesc: 'Communicable State Machine 核心消息总线框架（企业内网公开镜像库，匿名可拉取）。',
+      zhDesc: 'Communicable State Machine 核心消息总线框架（GitLab 公开镜像，匿名可拉取）。',
       enDesc: 'Communicable State Machine core framework (internal public mirror, accessible anonymously).',
       releases: [
         { tag: 'v2026.1', zhNote: 'v2026.1 · 1 个发布附件 (.vipc)', enNote: 'v2026.1 · 1 asset link (.vipc)', links: ['csm-core-2026.1.vipc'] }
@@ -2681,6 +2738,8 @@
     { path: 'legacy-dept/bench/drivers', maxVis: 'private', zhLabel: 'legacy-dept/bench/drivers（子组 · 上限 Private）', enLabel: 'legacy-dept/bench/drivers (Subgroup · max Private)' }
   ];
 
+  var DEFAULT_IMPORT_METHOD = 'copy';
+
   var state = {
     lang: 'zh',
     ideTheme: 'dark-modern', // 'dark-modern' | 'light-modern' | 'one-dark'
@@ -2695,6 +2754,7 @@
     panelCollapsed: false,
     outputLogs: [],
     preset: 'P2',
+    hasWorkspace: true,
     tab: 'workspace',
     configured: true,
     signedIn: true,
@@ -2708,7 +2768,7 @@
     searchQuery: '',
     visFilter: 'all',
     groupFilter: 'all',
-    importDraft: { method: 'submodule', ref: '' },
+    importDraft: { method: DEFAULT_IMPORT_METHOD, ref: '' },
     workspaceItems: [],
     lastFocusEl: null,
     toastTimer: null
@@ -2776,7 +2836,7 @@
         remoteAhead: true,
         kind: 'gitlab',
         source: 'https://gitlab.corp.local/nevstop/ate/drivers/dmm.git',
-        zhDesc: '数字万用表统一测量接口模块。检测到内网远端 main 分支存在 2 个新提交（最新 a31e90c）。',
+        zhDesc: '数字万用表统一测量接口模块。检测到远端 main 分支存在 2 个新提交（最新 a31e90c）。',
         enDesc: 'Unified DMM driver module. Remote main branch is 2 commits ahead (latest a31e90c).'
       },
       {
@@ -2796,8 +2856,8 @@
         remoteAhead: false,
         kind: 'foreign',
         source: 'https://github.com/nevstop-gh/legacy-file-logger.git',
-        zhDesc: '历史遗留外部源模块（github.com）。为防止内网 GitLab 凭据外泄，已阻断自动联网更新，保留本地只读管理。',
-        enDesc: 'Legacy external module (github.com). Online sync is disabled to isolate internal GitLab credentials.'
+        zhDesc: '历史遗留外部源模块（github.com）。为保护 GitLab 凭据，已阻断自动联网更新，保留本地只读管理。',
+        enDesc: 'Legacy external module (github.com). Online sync is disabled to protect GitLab credentials.'
       },
       {
         id: 'ws-local',
@@ -2815,8 +2875,8 @@
         remoteAhead: false,
         kind: 'local',
         source: '',
-        zhDesc: '已登记在 csm-modules.yaml 的纯本地校准辅助模块，不依赖远端网络，可随时发布为内网共享库。',
-        enDesc: 'Registered local-only calibration module. Works offline and can be published to internal GitLab.'
+        zhDesc: '已登记在 csm-modules.yaml 的纯本地校准辅助模块，不依赖远端网络，可随时发布到 GitLab。',
+        enDesc: 'Registered local-only calibration module. Works offline and can be published to GitLab.'
       },
       {
         id: 'ws-psu',
@@ -2848,6 +2908,10 @@
     state.searchQuery = '';
     state.visFilter = 'all';
     state.groupFilter = 'all';
+    state.tab = state.hasWorkspace ? 'workspace' : 'catalog';
+    state.expandedWsId = null;
+    state.expandedCatId = null;
+    state.importDraft = { method: DEFAULT_IMPORT_METHOD, ref: '' };
     closeSheet(true);
 
     state.yamlDirty = false;
@@ -2857,9 +2921,6 @@
       state.configured = false;
       state.signedIn = false;
       state.anomaly = null;
-      state.tab = 'workspace';
-      state.expandedWsId = null;
-      state.expandedCatId = null;
       state.workspaceItems[0].remoteAhead = false;
       state.highlightedYamlKey = '';
       appendLog('warn', 'INIT', '未检测到 csm.gitlab.instanceUrl，工作区以纯本地离线模式运行（4 个本地模块正常可用）', 'No csm.gitlab.instanceUrl configured; running in local-only workspace mode');
@@ -2867,9 +2928,6 @@
       state.configured = true;
       state.signedIn = true;
       state.anomaly = null;
-      state.tab = 'workspace';
-      state.expandedWsId = null;
-      state.expandedCatId = null;
       state.highlightedYamlKey = 'nevstop/ate/drivers/dmm';
       appendLog('ok', 'AUTH', '已从 VS Code SecretStorage 加载实例凭据 -> https://gitlab.corp.local (@zhangsan)', 'Loaded PAT from SecretStorage -> https://gitlab.corp.local (@zhangsan)');
       appendLog('ok', 'API', 'GET /api/v4/projects?topic=csm-modsets&per_page=100 -> 200 OK (6 个项目：2 Public / 2 Internal / 2 Private)', 'GET /api/v4/projects?topic=csm-modsets -> 200 OK (6 projects)');
@@ -2888,7 +2946,6 @@
       state.configured = true;
       state.signedIn = true;
       state.anomaly = null;
-      state.tab = 'workspace';
       var psu = state.workspaceItems.find(function (x) { return x.id === 'ws-psu'; });
       psu.pendingPushRepo = {
         projectId: 312,
@@ -2902,9 +2959,6 @@
       state.configured = true;
       state.signedIn = true;
       state.anomaly = 'tls';
-      state.tab = 'workspace';
-      state.expandedWsId = null;
-      state.expandedCatId = null;
       appendLog('err', 'TLS', 'FetchError: UNABLE_TO_VERIFY_LEAF_SIGNATURE (https://gitlab.corp.local/api/v4/user) — 企业自签名根证书未配置', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE — configure csm.gitlab.caCertPath (.pem)');
     }
     renderAll();
@@ -2974,7 +3028,7 @@
       P2: L('P2 日常工作台', 'P2 Daily Flow'),
       P3: L('P3 Release 校验', 'P3 Release Check'),
       P4: L('P4 断点续推', 'P4 Resume Push'),
-      P5: L('P5 内网自愈', 'P5 Diagnostics')
+      P5: L('P5 连接诊断', 'P5 Diagnostics')
     };
     document.querySelectorAll('#presetBar .demo-pill').forEach(function (btn) {
       var code = btn.getAttribute('data-preset');
@@ -3003,20 +3057,26 @@
     document.getElementById('sidebarWidthReadout').textContent = state.sidebarWidth + 'px';
     document.getElementById('langToggle').textContent = state.lang === 'zh' ? '中 / EN' : 'EN / 中';
 
+    var noFolderToggle = document.getElementById('noFolderToggle');
+    noFolderToggle.textContent = L('无文件夹', 'No Folder');
+    noFolderToggle.setAttribute('aria-pressed', String(!state.hasWorkspace));
+
     /* VS Code Native Chrome Labels */
     document.getElementById('vscSidebarTitle').textContent = L('CSM 模块', 'CSM MODULES');
-    document.getElementById('vscTitleText').textContent = state.configured
-      ? 'nevstop-ate-station — ' + L('CSM 模块', 'CSM Modules') + ' (' + state.instanceUrl.replace(/^https?:\/\//i, '') + ')'
-      : 'nevstop-ate-station — ' + L('CSM 模块 (离线本地模式)', 'CSM Modules (Local Mode)');
+    var windowPrefix = state.hasWorkspace ? 'nevstop-ate-station — ' : '';
+    document.getElementById('vscTitleText').textContent = windowPrefix + (state.configured
+      ? L('CSM 模块', 'CSM Modules') + ' (' + state.instanceUrl.replace(/^https?:\/\//i, '') + ')'
+      : L('CSM 模块 (未连接)', 'CSM Modules (Disconnected)'));
 
     document.getElementById('menuOpenYaml').textContent = L('在右侧编辑器打开 csm-modules.yaml', 'Open csm-modules.yaml in Editor');
+    document.getElementById('menuOpenYaml').closest('button').disabled = !state.hasWorkspace;
     document.getElementById('menuToggleOut').textContent = L('切换底部 CSM GitLab 输出面板', 'Toggle CSM GitLab Output Panel');
     document.getElementById('menuClearPat').textContent = L('退出并清除当前实例 PAT 凭据', 'Sign Out & Clear PAT');
 
     /* Activity Bar Badge (reflects actionable pending sync/push) */
     var attnCount = state.workspaceItems.filter(function (x) { return Boolean(x.remoteAhead || x.pendingPushRepo); }).length;
     var badgeEl = document.getElementById('actUpdateBadge');
-    if (state.configured && attnCount > 0) {
+    if (state.hasWorkspace && state.configured && attnCount > 0) {
       badgeEl.textContent = String(attnCount);
       badgeEl.hidden = false;
     } else {
@@ -3025,8 +3085,9 @@
 
     var hostLabel = document.getElementById('connHostLabel');
     var subLabel = document.getElementById('connSubLabel');
+    document.getElementById('connPillBtn').dataset.connected = String(state.configured && !state.anomaly);
     if (!state.configured) {
-      hostLabel.textContent = L('未连接内网 GitLab', 'GitLab Not Configured');
+      hostLabel.textContent = L('未连接 GitLab', 'GitLab Not Connected');
       subLabel.textContent = L('点击配置地址与 PAT', 'Configure URL & PAT');
     } else {
       var shortHost = state.instanceUrl.replace(/^https?:\/\//i, '');
@@ -3052,9 +3113,10 @@
     var tabCat = document.getElementById('tabCatalog');
     var tabMan = document.getElementById('tabManifest');
 
-    tabWs.innerHTML = esc(L('工作区', 'Workspace')) + ' <span class="seg-count tabular">' + state.workspaceItems.length + '</span>';
-    tabCat.innerHTML = esc(L('内网库', 'Catalog')) + ' <span class="seg-count tabular">' + catCount + '</span>';
+    tabWs.innerHTML = esc(L('工作区', 'Workspace')) + (state.hasWorkspace ? ' <span class="seg-count tabular">' + state.workspaceItems.length + '</span>' : '');
+    tabCat.innerHTML = esc(L('模块库', 'Catalog')) + ' <span class="seg-count tabular">' + catCount + '</span>';
     tabMan.innerHTML = esc(L('配置清单', 'Manifest'));
+    tabWs.disabled = tabMan.disabled = !state.hasWorkspace;
 
     tabWs.setAttribute('aria-selected', String(state.tab === 'workspace'));
     tabCat.setAttribute('aria-selected', String(state.tab === 'catalog'));
@@ -3064,6 +3126,8 @@
     var themePretty = state.ideTheme === 'dark-modern' ? 'Dark Modern' : state.ideTheme === 'light-modern' ? 'Light Modern' : 'One Dark Pro';
     var modePretty = state.surfaceMode === 'blend' ? L('宿主融合底', 'Host Blend') : L('独立暖调底', 'Warm Canvas');
     document.getElementById('statusSurfaceMode').textContent = modePretty + ' · ' + themePretty + ' · ' + state.sidebarWidth + 'px';
+    document.getElementById('statusWorkspace').textContent = state.hasWorkspace ? 'CSM Workspace' : L('无工作区', 'No Workspace');
+    document.getElementById('statusBranch').hidden = !state.hasWorkspace;
     document.getElementById('statusGitlabText').textContent = state.configured
       ? 'GitLab: ' + state.instanceUrl.replace(/^https?:\/\//i, '') + (state.signedIn ? ' (@' + state.username + ')' : ' (anon)')
       : L('GitLab: 未连接 (本地离线)', 'GitLab: Disconnected');
@@ -3080,9 +3144,8 @@
     if (!state.configured) {
       html +=
         '<section class="' + heroCls + '">' +
-          '<span class="eyebrow">INTERNAL GITLAB</span>' +
-          '<h1 class="hero-title">' + esc(L('连接内网模块仓库', 'Connect Internal GitLab')) + '</h1>' +
-          '<p class="hero-desc">' + esc(L('本地工作区 4 个模块已就绪，离线管理不受影响。连接企业自建 GitLab 实例后即可拉取内部模块与发布新库。', 'Local modules remain fully operable offline. Connect your self-managed GitLab to sync shared modules.')) + '</p>' +
+          '<h1 class="hero-title">' + esc(L('连接 GitLab', 'Connect to GitLab')) + '</h1>' +
+          '<p class="hero-desc">' + esc(L('仍可离线管理本地模块。连接后可引入或发布共享模块。', 'Local modules are available offline. Connect to import or publish shared modules.')) + '</p>' +
           '<div class="hero-actions">' +
             '<button class="btn-cta" data-act="open-connect" type="button">' + esc(L('配置实例与访问令牌', 'Configure URL & PAT')) + '</button>' +
             '<button class="btn-ghost" data-act="quick-anon" type="button">' + esc(L('仅看公开库', 'Public Only')) + '</button>' +
@@ -3090,20 +3153,20 @@
         '</section>';
     } else if (state.anomaly) {
       var anomalyTitle = state.anomaly === 'tls'
-        ? L('内网根证书尚未信任', 'Untrusted Root Certificate')
+        ? L('根证书尚未信任', 'Untrusted Root Certificate')
         : state.anomaly === 'scope403'
           ? L('访问令牌缺少所需作用域', 'Token Scope Insufficient (403)')
-          : L('内网暂不可达 · 已启用缓存', 'Instance Offline · Using Cache');
+          : L('GitLab 暂不可达 · 已启用缓存', 'GitLab Offline · Using Cache');
       var anomalyBody = state.anomaly === 'tls'
         ? L('实例使用企业自签名证书签发，HTTPS 请求与 Git CLI 校验未通过。指定本地 PEM 根证书路径即可恢复，无需关闭 TLS 安全校验。', 'Self-signed enterprise CA detected. Provide your corporate root CA (.pem) to trust API & Git CLI safely.')
         : state.anomaly === 'scope403'
           ? L('GitLab 拒绝了写操作（HTTP 403）。拉取私有模块需 read_api + read_repository，收藏与创建仓库需勾选 api 作用域。', 'GitLab returned HTTP 403. Ensure your PAT includes read_api, read_repository, and api scopes.')
-          : L('当前无法连接 gitlab.corp.local，已自动回退至 @zhangsan 最近一次目录快照，纯本地锁定与查看完全正常。', 'Cannot reach gitlab.corp.local. Showing last verified snapshot for @zhangsan; local actions remain active.');
+          : L('无法连接 GitLab，已改用最近的模块库快照。本地模块仍可查看和锁定。', 'GitLab is unreachable. Showing the latest catalog snapshot; local modules are still available.');
       var anomalyCta = state.anomaly === 'tls'
         ? L('配置 PEM 根证书并重连', 'Set Root CA & Reconnect')
         : state.anomaly === 'scope403'
           ? L('更新个人访问令牌 (PAT)', 'Update Personal Token')
-          : L('立即重试内网连接', 'Retry Connection Now');
+          : L('重试连接', 'Retry Connection');
 
       html +=
         '<section class="' + heroCls + '">' +
@@ -3136,23 +3199,16 @@
       var syncedCount = wsTotal - (aheadItem ? 1 : 0);
       var pct = Math.round((syncedCount / Math.max(wsTotal, 1)) * 100);
       html +=
-        '<section class="' + heroCls + '">' +
+        '<section class="hero-card is-solid-secondary">' +
           '<div class="hero-top">' +
-            '<span class="eyebrow">' + esc(L('工作区同步健康度', 'WORKSPACE HEALTH')) + '</span>' +
-            '<span class="hero-metric tabular">' + pct + '%</span>' +
+            '<h1 class="hero-title">' + esc(L('工作区同步健康度', 'Workspace Health')) + '</h1>' +
+            '<span class="hero-metric tabular" title="' + esc(L(syncedCount + ' / ' + wsTotal + ' 模块已同步就绪', syncedCount + ' / ' + wsTotal + ' Modules Ready')) + '">' + syncedCount + '/' + wsTotal + ' · ' + pct + '%</span>' +
           '</div>' +
-          '<h1 class="hero-title tabular">' + esc(L(syncedCount + ' / ' + wsTotal + ' 模块已同步就绪', syncedCount + ' / ' + wsTotal + ' Modules Ready')) + '</h1>' +
-          '<div class="capsule-bar-wrap" aria-hidden="true">' +
-            '<div class="capsule-track"><div class="capsule-fill" style="width:' + pct + '%"></div></div>' +
-          '</div>' +
-          '<p class="hero-desc">' + esc(aheadItem
-            ? L('dmm 远端存在 2 个新提交（a31e90c）· 1 项外部源已启用只读凭据隔离。', 'dmm is 2 commits behind remote (a31e90c) · 1 external origin protected read-only.')
-            : L('全部内网模块均与锁定版本一致 · 外部源凭据隔离保护正常。', 'All internal GitLab modules match locked refs · credential isolation active.')
-          ) + '</p>' +
+          '<div class="capsule-track" aria-hidden="true"><div class="capsule-fill" style="width:' + pct + '%"></div></div>' +
           '<div class="hero-actions">' +
             (aheadItem
               ? '<button class="btn-cta" data-act="sync-dmm" type="button">' + esc(L('一键更新 dmm 至 a31e90c', 'Update dmm to a31e90c')) + '</button>'
-              : '<button class="btn-ghost" data-act="goto-catalog" type="button">' + esc(L('前往内网库添加模块', 'Browse Internal Catalog')) + '</button>') +
+              : '<button class="btn-ghost" data-act="goto-catalog" type="button">' + esc(L('前往模块库添加模块', 'Browse Catalog')) + '</button>') +
           '</div>' +
         '</section>';
     }
@@ -3224,10 +3280,10 @@
         } else if (item.kind === 'foreign') {
           actionHtml =
             '<button class="btn-ghost" data-act="open-folder" data-path="' + esc(item.path) + '" type="button">' + esc(L('打开本地目录', 'Open Folder')) + '</button>' +
-            '<button class="btn-ghost" data-act="goto-catalog" type="button">' + esc(L('在内网库查找替代', 'Find in GitLab')) + '</button>';
+            '<button class="btn-ghost" data-act="goto-catalog" type="button">' + esc(L('在模块库查找替代', 'Find in Catalog')) + '</button>';
         } else if (item.kind === 'unmanaged' || item.kind === 'local') {
           actionHtml =
-            '<button class="btn-cta" data-act="open-publish" data-id="' + esc(item.id) + '" type="button">' + esc(L('发布至内网 GitLab…', 'Publish to GitLab…')) + '</button>';
+            '<button class="btn-cta" data-act="open-publish" data-id="' + esc(item.id) + '" type="button">' + esc(L('发布至 GitLab…', 'Publish to GitLab…')) + '</button>';
         } else {
           actionHtml =
             '<button class="btn-ghost" data-act="preview-readme-ws" data-id="' + esc(item.id) + '" type="button">' + esc(L('预览 README', 'README')) + '</button>' +
@@ -3260,16 +3316,13 @@
   }
 
   function renderCatalogView() {
-    var hasExpanded = Boolean(state.expandedCatId);
-    var heroCls = heroSurfaceClass(hasExpanded);
     var html = '';
 
     if (!state.configured) {
       return (
-        '<section class="' + heroCls + '">' +
-          '<span class="eyebrow">CATALOG OFFLINE</span>' +
-          '<h1 class="hero-title">' + esc(L('尚未配置内网 GitLab 实例', 'No GitLab Instance Configured')) + '</h1>' +
-          '<p class="hero-desc">' + esc(L('配置 HTTPS 实例地址后即可浏览公开模块，填入个人访问令牌（PAT）可进一步检索全部内部与私有子组模块。', 'Set your internal HTTPS URL to browse public modules, or add a PAT for internal and private subgroups.')) + '</p>' +
+        '<section class="hero-card is-inverted">' +
+          '<h1 class="hero-title">' + esc(L('尚未配置 GitLab 实例', 'No GitLab Instance Configured')) + '</h1>' +
+          '<p class="hero-desc">' + esc(L('配置 HTTPS 地址即可浏览公开模块；使用 PAT 可访问有权限的内部与私有模块。', 'Set the HTTPS URL to browse public modules. Add a PAT to access internal and private modules you have permission to view.')) + '</p>' +
           '<div class="hero-actions">' +
             '<button class="btn-cta" data-act="open-connect" type="button">' + esc(L('立即配置连接', 'Configure Connection')) + '</button>' +
           '</div>' +
@@ -3278,23 +3331,17 @@
     }
 
     var list = getVisibleCatalog();
-    var totalPool = state.signedIn ? CATALOG_DB.length : 2;
-    var pct = Math.round((list.length / Math.max(CATALOG_DB.length, 1)) * 100);
+    var totalPool = state.signedIn ? CATALOG_DB.length : CATALOG_DB.filter(function (m) { return m.visibility === 'public'; }).length;
 
     html +=
-      '<section class="' + heroCls + '">' +
+      '<section class="hero-card is-solid-secondary">' +
         '<div class="hero-top">' +
-          '<span class="eyebrow">TOPIC · CSM-MODSETS</span>' +
-          '<span class="hero-metric tabular">' + (state.signedIn ? L('全权限可见', 'Full Access') : L('仅公开库', 'Public Only')) + '</span>' +
+          '<h1 class="hero-title tabular">' + esc(L(totalPool + ' 个模块可浏览', totalPool + ' Modules Available')) + '</h1>' +
+          '<span class="hero-metric">' + esc(state.signedIn ? L('按账号权限', 'Account Access') : L('仅公开库', 'Public Only')) + '</span>' +
         '</div>' +
-        '<h1 class="hero-title tabular">' + esc(L(totalPool + ' 个内网模块可引入', totalPool + ' Shared Modules Available')) + '</h1>' +
-        '<div class="capsule-bar-wrap" aria-hidden="true">' +
-          '<div class="capsule-track"><div class="capsule-fill" style="width:' + pct + '%"></div></div>' +
-        '</div>' +
-        '<p class="hero-desc">' + esc(state.signedIn
-          ? L('覆盖 2 公开 · 2 内部 (Internal) · 2 私有项目，按「实例基址 + Project ID」隔离同名子组仓库。', '2 Public · 2 Internal · 2 Private projects, disambiguated by normalized URL + Project ID.')
-          : L('当前处于匿名浏览模式，内部 (Internal) 与私有模块已隐藏。配置 PAT 即可完整解锁。', 'Anonymous mode hides Internal and Private modules. Add a PAT to unlock all subgroups.')
-        ) + '</p>' +
+        (!state.hasWorkspace
+          ? '<p class="hero-desc">' + esc(L('可浏览模块；打开工作区文件夹后才能引入。', 'Browse modules now. Open a workspace folder to import.')) + '</p>'
+          : '') +
         (!state.signedIn
           ? '<div class="hero-actions"><button class="btn-cta" data-act="open-connect" type="button">' + esc(L('输入 PAT 解锁内部与私有库', 'Add PAT for Internal/Private')) + '</button></div>'
           : '') +
@@ -3307,7 +3354,7 @@
     html +=
       '<div class="search-box">' +
         '<span class="search-icon">' + ICONS.search + '</span>' +
-        '<input class="search-input" id="catSearchInput" type="search" value="' + esc(state.searchQuery) + '" placeholder="' + esc(L('搜索模块名、子组路径 (如 ate/drivers) 或 #ID…', 'Search module, subgroup (e.g. ate/drivers), or #ID…')) + '" aria-label="' + esc(L('搜索内网模块', 'Search catalog modules')) + '" />' +
+        '<input class="search-input" id="catSearchInput" type="search" value="' + esc(state.searchQuery) + '" placeholder="' + esc(L('搜索模块名、子组路径 (如 ate/drivers) 或 #ID…', 'Search module, subgroup (e.g. ate/drivers), or #ID…')) + '" aria-label="' + esc(L('搜索模块库', 'Search catalog modules')) + '" />' +
         (state.searchQuery ? '<button class="search-clear" id="catSearchClear" type="button" aria-label="清空搜索">' + ICONS.close + '</button>' : '') +
       '</div>' +
       '<div class="filter-drawer">' +
@@ -3358,7 +3405,7 @@
 
     list.forEach(function (m) {
       var isExp = state.expandedCatId === m.id;
-      var installed = state.workspaceItems.some(function (w) { return w.projectId === m.id; });
+      var installed = state.hasWorkspace && state.workspaceItems.some(function (w) { return w.projectId === m.id; });
       var cardCls = isExp ? expandedItemSurfaceClass() : 'module-item is-frosted';
 
       html +=
@@ -3379,7 +3426,7 @@
           '</button>';
 
       if (isExp) {
-        var curMethod = state.importDraft.method || 'submodule';
+        var curMethod = state.importDraft.method;
         var options = [];
         if (curMethod === 'release') {
           if (m.releases.length === 0) {
@@ -3413,7 +3460,7 @@
               '</div>' +
             '</div>' +
             '<div class="inline-form-row">' +
-              '<div class="method-seg" role="group" aria-label="引入方式">' +
+              '<div class="method-seg import-methods" role="group" aria-label="' + esc(L('引入方式', 'Import method')) + '">' +
                 ['submodule', 'copy', 'release'].map(function (md) {
                   var lbl = md === 'submodule' ? 'Submodule' : md === 'copy' ? 'Copy' : L('Release 附件', 'Release');
                   return '<button class="method-btn" data-imp-method="' + md + '" aria-pressed="' + (curMethod === md) + '" type="button">' + esc(lbl) + '</button>';
@@ -3432,13 +3479,13 @@
                     ) + '</span></div>'
                 : '') +
             '</div>' +
-            '<div class="detail-actions">' +
-              (blockedRelease
+            '<div class="detail-actions import-actions">' +
+              (blockedRelease && state.hasWorkspace
                 ? '<button class="btn-cta" data-act="fallback-copy" data-cat-id="' + m.id + '" data-tag="' + esc(selectedOpt.val === '__none__' ? m.branch : selectedOpt.val) + '" type="button">' +
                     esc(L('改用 Copy 引入 ' + (selectedOpt.val === '__none__' ? m.branch : selectedOpt.val), 'Import via Copy Instead')) +
                   '</button>'
-                : '<button class="btn-cta" data-act="install-mod" data-cat-id="' + m.id + '" type="button">' +
-                    esc(L('引入至工作区 csm/', 'Install into csm/')) +
+                : '<button class="btn-cta" data-act="install-mod" data-cat-id="' + m.id + '"' + (state.hasWorkspace ? '' : ' disabled') + ' type="button">' +
+                    esc(L('引入至工作区', 'Import to Workspace')) +
                   '</button>') +
               '<button class="btn-ghost" data-act="preview-readme-cat" data-cat-id="' + m.id + '" type="button">' +
                 esc(L('预览 README', 'README')) +
@@ -3474,13 +3521,8 @@
     var yamlStr = lines.join('\n');
 
     return (
-      '<section class="hero-card is-inverted">' +
-        '<div class="hero-top">' +
-          '<span class="eyebrow">CSM-MODULES.YAML</span>' +
-          '<span class="hero-metric tabular">100% CLEAN</span>' +
-        '</div>' +
+      '<section class="hero-card is-solid-secondary">' +
         '<h1 class="hero-title tabular">' + esc(L(managed.length + ' 项配置实时同步', managed.length + ' Manifest Entries Synced')) + '</h1>' +
-        '<p class="hero-desc">' + esc(L('owner 完整记录多级子组路径，source 仅保留纯净无凭据克隆 URL；PAT 严格隔离于宿主 SecretStorage。', 'Full subgroup path saved in owner; credential-free clone URLs only. PAT stays isolated in SecretStorage.')) + '</p>' +
       '</section>' +
       '<div class="yaml-card">' +
         '<pre class="yaml-code">' + esc(yamlStr) + '</pre>' +
@@ -3494,7 +3536,9 @@
      ========================================================================== */
   function renderEditorAndPanel() {
     document.querySelectorAll('.vsc-tab[data-ed-tab]').forEach(function (tab) {
-      tab.setAttribute('aria-selected', String(tab.getAttribute('data-ed-tab') === state.editorTab));
+      var editor = tab.getAttribute('data-ed-tab');
+      tab.hidden = !state.hasWorkspace && (editor !== 'readme' || state.editorTab !== 'readme');
+      tab.setAttribute('aria-selected', String(!tab.hidden && editor === state.editorTab));
     });
 
     document.getElementById('yamlDirtyDot').hidden = !state.yamlDirty;
@@ -3504,14 +3548,18 @@
     var edBody = document.getElementById('vscEditorBody');
     var langMode = document.getElementById('statusLangMode');
 
-    if (state.editorTab === 'yaml') {
+    crumbs.hidden = !state.hasWorkspace && state.editorTab !== 'readme';
+    if (crumbs.hidden) {
+      edBody.innerHTML = '';
+      langMode.textContent = '';
+    } else if (state.editorTab === 'yaml') {
       var hlSuffix = state.highlightedYamlKey ? ' › ' + state.highlightedYamlKey : '';
       crumbs.textContent = 'nevstop-ate-station › csm-modules.yaml › modules' + hlSuffix;
       langMode.textContent = 'YAML · Spaces: 2 · UTF-8';
 
       var managed = state.workspaceItems.filter(function (x) { return x.kind !== 'unmanaged'; });
       var rows = [];
-      rows.push({ html: '<span class="tok-cmt"># CSM GitLab 内网版模块清单（严禁写入任何 PAT 凭据，令牌仅驻留 VS Code SecretStorage）</span>', hl: false });
+      rows.push({ html: '<span class="tok-cmt">' + esc(L('# CSM GitLab 模块清单（令牌仅存于 VS Code SecretStorage）', '# CSM GitLab manifest (tokens are stored only in VS Code SecretStorage)')) + '</span>', hl: false });
       rows.push({ html: '<span class="tok-key">version</span>: <span class="tok-num">1</span>', hl: false });
       rows.push({ html: '<span class="tok-key">root</span>: <span class="tok-str">csm</span>', hl: false });
       rows.push({ html: '<span class="tok-key">modules</span>:', hl: false });
@@ -3597,7 +3645,7 @@
             '<span style="font-family:var(--font-mono);">' + esc(rt.lv) + '</span>' +
           '</div>' +
           '<h2>@' + esc(rt.namespace + '/' + rt.name) + '</h2>' +
-          '<p>' + esc(L('企业内网标准化 CSM 测控模块。支持同步/异步状态机消息路由、硬件句柄安全释放及 .csmlog 结构化追踪日志输出。', 'Enterprise internal CSM instrument module with sync/async message routing and structured .csmlog telemetry.')) + '</p>' +
+          '<p>' + esc(L('CSM 测控模块。支持同步/异步状态机消息路由、硬件句柄安全释放及 .csmlog 结构化追踪日志输出。', 'CSM instrument module with sync/async message routing and structured .csmlog telemetry.')) + '</p>' +
           '<div class="md-diagram-frame">' +
             '<div class="md-diagram-caption">' +
               '<span>./docs/architecture-bus.svg</span>' +
@@ -3615,7 +3663,7 @@
               '<line x1="368" y1="48" x2="418" y2="48" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="4 3"/>' +
               '<rect x="420" y="20" width="132" height="56" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.4"/>' +
               '<text x="486" y="45" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">VISA / DAQmx</text>' +
-              '<text x="486" y="63" text-anchor="middle" fill="currentColor" opacity="0.6" font-size="10.5" font-family="monospace">Intranet Bench</text>' +
+              '<text x="486" y="63" text-anchor="middle" fill="currentColor" opacity="0.6" font-size="10.5" font-family="monospace">Test Bench</text>' +
             '</svg>' +
           '</div>' +
           '<pre class="md-code-block">// CSM Message Invocation Example\n' + esc(rt.name) + ' -&gt; "Initialize" | { channel: "CH0", rate: 1000 }\n' + esc(rt.name) + ' -&gt; "StartAcquire" &gt;&gt; Async Ack</pre>' +
@@ -3682,7 +3730,7 @@
           state.expandedCatId = null;
         } else {
           state.expandedCatId = id;
-          state.importDraft = { method: 'submodule', ref: '' };
+          state.importDraft = { method: DEFAULT_IMPORT_METHOD, ref: '' };
         }
         renderAll();
       };
@@ -3758,7 +3806,7 @@
         } else if (state.anomaly === 'scope403') {
           appendLog('err', 'HTTP 403', 'GitLab API 返回 403 insufficient_scope — 请确保 PAT 勾选 read_api / read_repository / api', 'GitLab API returned 403 insufficient_scope');
         } else {
-          appendLog('warn', 'OFFLINE', '内网连接超时，自动回退至 @zhangsan 最近目录快照（本地只读与浏览正常）', 'Instance unreachable; fell back to verified catalog snapshot');
+          appendLog('warn', 'OFFLINE', 'GitLab 连接超时，自动回退至 @zhangsan 最近的模块库快照（本地只读与浏览正常）', 'Instance unreachable; fell back to verified catalog snapshot');
         }
         renderAll();
       };
@@ -3796,7 +3844,7 @@
       if (state.anomaly === 'offline') {
         state.anomaly = null;
         renderAll();
-        showToast(L('内网连接已恢复，目录同步完成', 'Connection restored and catalog synced'));
+        showToast(L('连接已恢复，模块库同步完成', 'Connection restored and catalog synced'));
       } else {
         openConnectSheet(el, state.anomaly === 'tls');
       }
@@ -3806,7 +3854,7 @@
         dmm.remoteAhead = false;
         dmm.ref = 'a31e90c';
         dmm.refFull = 'a31e90c77d12f089b441029384756a1029384756';
-        dmm.zhDesc = '数字万用表统一测量接口模块。已同步至内网远端最新提交（a31e90c）。';
+        dmm.zhDesc = '数字万用表统一测量接口模块。已同步至远端最新提交（a31e90c）。';
         dmm.enDesc = 'Unified DMM driver module. Synced with latest remote commit (a31e90c).';
       }
       state.editorTab = 'yaml';
@@ -3862,7 +3910,7 @@
     } else if (act === 'open-publish') {
       if (!state.configured || !state.signedIn) {
         openConnectSheet(el, false);
-        showToast(L('发布仓库前请先配置 PAT 登录内网 GitLab', 'Sign in with a GitLab PAT before publishing'));
+        showToast(L('发布仓库前请先使用 PAT 登录 GitLab', 'Sign in with a GitLab PAT before publishing'));
         return;
       }
       openPublishSheet(el.getAttribute('data-id'), el);
@@ -3896,9 +3944,13 @@
         renderAll();
       }
     } else if (act === 'install-mod' || act === 'fallback-copy') {
+      if (!state.hasWorkspace) {
+        showToast(L('请先打开工作区文件夹，再引入模块', 'Open a workspace folder before importing a module'));
+        return;
+      }
       var mod = CATALOG_DB.find(function (m) { return m.id === Number(el.getAttribute('data-cat-id')); });
       if (!mod) return;
-      var method = act === 'fallback-copy' ? 'copy' : (state.importDraft.method || 'submodule');
+      var method = act === 'fallback-copy' ? 'copy' : state.importDraft.method;
       var refVal = act === 'fallback-copy' ? el.getAttribute('data-tag') : (state.importDraft.ref || mod.branch);
       installCatalogModule(mod, method, refVal);
     }
@@ -3942,7 +3994,7 @@
   }
 
   /* ==========================================================================
-     Bottom Sheet 1: Connection & CA Certificate Sheet (Inline blur validation)
+     Top Sheet 1: Connection & CA Certificate Sheet (Inline blur validation)
      ========================================================================== */
   function openConnectSheet(opener, expandCa) {
     state.lastFocusEl = opener || document.getElementById('connPillBtn');
@@ -3953,7 +4005,7 @@
     function drawSheet() {
       dialog.innerHTML =
         '<div class="sheet-head">' +
-          '<h2 class="sheet-title" id="sheetTitle">' + esc(L('内网 GitLab 连接配置', 'Internal GitLab Connection')) + '</h2>' +
+          '<h2 class="sheet-title" id="sheetTitle">' + esc(L('GitLab 连接配置', 'GitLab Connection')) + '</h2>' +
           '<button class="icon-action" id="sheetCloseBtn" type="button" aria-label="' + esc(L('关闭面板', 'Close')) + '">' + ICONS.close + '</button>' +
         '</div>' +
         '<div class="field-group">' +
@@ -3965,7 +4017,7 @@
         '<div class="field-group">' +
           '<label class="field-label" for="connPatField">' + esc(L('个人访问令牌 (PAT)', 'Personal Access Token (PAT)')) + '</label>' +
           '<div class="pwd-wrap">' +
-            '<input class="clean-input" id="connPatField" type="password" value="' + (state.signedIn ? 'glpat-intranet-demo-98a1c' : '') + '" placeholder="glpat-xxxxxxxxxxxxxxxx" autocomplete="off" aria-describedby="connPatHelp" />' +
+            '<input class="clean-input" id="connPatField" type="password" value="' + (state.signedIn ? 'glpat-demo-98a1c' : '') + '" placeholder="glpat-xxxxxxxxxxxxxxxx" autocomplete="off" aria-describedby="connPatHelp" />' +
             '<button class="pwd-toggle" id="patEyeBtn" type="button" aria-label="' + esc(L('切换显示令牌', 'Toggle token visibility')) + '">' + ICONS.eye + '</button>' +
           '</div>' +
           '<span class="field-helper" id="connPatHelp">' + esc(L('提交后由扩展宿主直存 SecretStorage 并清空输入；留空则以匿名身份浏览公开模块。', 'Stored directly in VS Code SecretStorage upon verification. Leave blank for anonymous public browsing.')) + '</span>' +
@@ -3978,7 +4030,7 @@
           (caOpened
             ? '<div class="filter-body">' +
                 '<label class="field-label" for="connCaField">' + esc(L('本地 PEM 证书绝对路径', 'Local Root CA PEM Path')) + '</label>' +
-                '<input class="clean-input" id="connCaField" type="text" value="' + esc(state.caCertPath || (expandCa ? 'C:\\certs\\nevstop-intranet-ca.pem' : '')) + '" placeholder="C:\\certs\\corp-root-ca.pem" />' +
+                '<input class="clean-input" id="connCaField" type="text" value="' + esc(state.caCertPath || (expandCa ? 'C:\\certs\\corp-root-ca.pem' : '')) + '" placeholder="C:\\certs\\corp-root-ca.pem" />' +
                 '<span class="field-helper">' + esc(L('同步注入 HTTPS Agent 与 Git 临时环境变量 GIT_SSL_CAINFO，不关闭 TLS 校验。', 'Applied to HTTPS Agent and GIT_SSL_CAINFO without disabling TLS verification.')) + '</span>' +
               '</div>'
             : '') +
@@ -3998,10 +4050,10 @@
       function checkUrl(normalizeField) {
         var raw = urlField.value.trim();
         if (!raw) {
-          return { ok: false, msg: L('请输入内网 GitLab 实例地址。', 'Enter your internal GitLab URL.') };
+          return { ok: false, msg: L('请输入 GitLab 实例地址。', 'Enter your GitLab URL.') };
         }
         if (!/^https:\/\//i.test(raw)) {
-          return { ok: false, msg: L('出于内网凭据安全要求，仅支持 https:// 协议地址。', 'Only https:// URLs are permitted for credential safety.') };
+          return { ok: false, msg: L('为保护凭据，仅支持 https:// 地址。', 'Only https:// URLs are permitted for credential safety.') };
         }
         if (/@/.test(raw) || /[?#]/.test(raw)) {
           return { ok: false, msg: L('地址中不可包含账号密码、查询参数或 # 锚点。', 'URL must not include credentials, query strings, or fragments.') };
@@ -4054,7 +4106,7 @@
           state.anomaly = null;
           closeSheet(false);
           renderAll();
-          showToast(L('已清除当前实例 PAT 与私有目录缓存', 'Cleared PAT and private catalog cache'));
+          showToast(L('已清除当前实例 PAT 与私有模块缓存', 'Cleared PAT and private module cache'));
         };
       }
 
@@ -4091,7 +4143,7 @@
   }
 
   /* ==========================================================================
-     Bottom Sheet 2: Publish Local Module to Personal / Subgroup Wizard
+     Top Sheet 2: Publish Local Module to Personal / Subgroup Wizard
      ========================================================================== */
   function openPublishSheet(itemId, opener) {
     var folder = state.workspaceItems.find(function (x) { return x.id === itemId; });
@@ -4113,7 +4165,7 @@
 
       dialog.innerHTML =
         '<div class="sheet-head">' +
-          '<h2 class="sheet-title" id="sheetTitle">' + esc(L('发布模块至内网 GitLab', 'Publish Module to GitLab')) + '</h2>' +
+          '<h2 class="sheet-title" id="sheetTitle">' + esc(L('发布模块至 GitLab', 'Publish Module to GitLab')) + '</h2>' +
           '<button class="icon-action" id="sheetCloseBtn" type="button" aria-label="' + esc(L('关闭面板', 'Close')) + '">' + ICONS.close + '</button>' +
         '</div>' +
         '<div class="field-group">' +
@@ -4185,8 +4237,8 @@
           folder.locked = true;
           folder.pendingPushRepo = null;
           folder.source = state.instanceUrl + '/' + fullPath + '.git';
-          folder.zhDesc = '已成功发布至内网子组 ' + fullPath + ' 并登记为工作区受管模块。';
-          folder.enDesc = 'Published to internal subgroup ' + fullPath + ' and registered in workspace.';
+          folder.zhDesc = '已发布至 GitLab：' + fullPath + '，并登记为工作区受管模块。';
+          folder.enDesc = 'Published to GitLab: ' + fullPath + ' and registered in workspace.';
           state.expandedWsId = folder.id;
           closeSheet(false);
           renderAll();
@@ -4239,6 +4291,15 @@
 
   document.getElementById('langToggle').onclick = function () {
     state.lang = state.lang === 'zh' ? 'en' : 'zh';
+    renderAll();
+  };
+
+  document.getElementById('noFolderToggle').onclick = function () {
+    state.hasWorkspace = !state.hasWorkspace;
+    state.tab = state.hasWorkspace ? 'workspace' : 'catalog';
+    state.editorTab = 'yaml';
+    closeSheet(true);
+    document.getElementById('pluginScroll').scrollTop = 0;
     renderAll();
   };
 
@@ -4324,7 +4385,7 @@
 
   document.querySelectorAll('[data-vsc-act]').forEach(function (btn) {
     btn.onclick = function () {
-      showToast(L('当前整体原型聚焦于 CSM 模块侧边栏（GitLab 内网版）', 'Prototype focused on CSM Modules sidebar'));
+      showToast(L('当前原型聚焦于 CSM 模块侧边栏（GitLab 版）', 'Prototype focused on CSM Modules sidebar'));
     };
   });
 
@@ -4341,7 +4402,7 @@
     }
     appendLog('ok', 'SYNC', '手动触发 csm.gitlab.refresh -> GET /api/v4/projects?topic=csm-modsets (缓存命中/增量刷新完成)', 'Triggered csm.gitlab.refresh -> catalog & submodule HEADs verified');
     renderEditorAndPanel();
-    showToast(L('已刷新同步 ' + state.instanceUrl + ' 最新目录状态', 'Synced latest catalog from ' + state.instanceUrl));
+    showToast(L('已刷新 ' + state.instanceUrl + ' 的模块库', 'Refreshed the catalog from ' + state.instanceUrl));
   };
 
   /* Right Editor Tabs & Bottom Output Panel Controls */

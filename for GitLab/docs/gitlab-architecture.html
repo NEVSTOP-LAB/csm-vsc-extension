@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CSM 扩展 GitLab 内网版架构</title>
+  <title>CSM 扩展 GitLab 版架构</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -37,12 +37,12 @@
   <main class="frame">
     <p class="eyebrow">CSM / GITLAB</p>
     <h1>保留模块工作流，替换远端接入</h1>
-    <p class="subtitle">语言功能原样复用。本地操作由扩展处理，只有仓库相关请求发往内网 GitLab。</p>
+    <p class="subtitle">语言功能原样复用。本地操作由扩展处理，只有仓库相关请求发往配置的 GitLab 实例。</p>
 
     <div class="diagram-container" tabindex="0" role="region" aria-label="架构图，可左右滚动">
       <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="gitlab-architecture-title gitlab-architecture-desc">
-        <title id="gitlab-architecture-title">CSM 扩展 GitLab 内网版架构</title>
-        <desc id="gitlab-architecture-desc">语言功能独立复用，侧栏通过模块管理器执行本地工作区操作，并经 GitLab 适配层和 Git CLI 访问内网实例。</desc>
+        <title id="gitlab-architecture-title">CSM 扩展 GitLab 版架构</title>
+        <desc id="gitlab-architecture-desc">语言功能独立复用，侧栏通过模块管理器执行本地工作区操作，并经 GitLab 适配层和 Git CLI 访问配置的实例。</desc>
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
           <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
@@ -117,7 +117,7 @@
           <rect x="1000" y="324" width="200" height="144" rx="6" fill="#f5f5f5"/>
           <rect x="1000" y="324" width="200" height="144" rx="6" fill="#ececec" stroke="#4f5d75"/>
           <rect x="1016" y="340" width="44" height="20" rx="2" fill="#f5f5f5"/>
-          <text x="1038" y="354" class="tag" text-anchor="middle">内网</text>
+          <text x="1038" y="354" class="tag" text-anchor="middle">远端</text>
           <text x="1016" y="392" class="node-name">GitLab 自建实例</text>
           <text x="1016" y="416" class="note">项目、仓库与发布附件</text>
         </g>
@@ -127,7 +127,7 @@
         <line x1="112" y1="680" x2="144" y2="680" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
         <text x="160" y="684" class="note">扩展内部调用</text>
         <line x1="280" y1="680" x2="312" y2="680" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
-        <text x="328" y="684" class="note">连接内网实例</text>
+        <text x="328" y="684" class="note">连接 GitLab 实例</text>
         <rect x="448" y="672" width="16" height="16" rx="2" fill="#bf4520" fill-opacity="0.08" stroke="#bf4520"/>
         <text x="480" y="684" class="note">新增远端适配层</text>
       </svg>
