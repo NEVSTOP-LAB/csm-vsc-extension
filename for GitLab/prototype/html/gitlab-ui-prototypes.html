@@ -1,0 +1,2749 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CSM VS Code 扩展 — 对接 GitLab 产品 UI 原型与图解画布</title>
+    <style>
+      :root {
+        --stage-bg: #f4f6f9;
+        --stage-border: #dce3ec;
+        --callout-bg: #ffffff;
+        --callout-border: #cbd5e1;
+        --callout-accent: #0f6cbd;
+        --callout-text: #1e293b;
+        --callout-muted: #475569;
+        --dot-bg: #0f6cbd;
+        --dot-fg: #ffffff;
+        --line-color: #0f6cbd;
+
+        /* VS Code Dark Modern authentic tokens */
+        --vscode-font-family:
+          "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+        --vscode-foreground: #cccccc;
+        --vscode-descriptionForeground: #9d9d9d;
+        --vscode-sideBar-background: #181818;
+        --vscode-sideBarTitle-foreground: #bbbbbb;
+        --vscode-editorWidget-background: #202020;
+        --vscode-panel-border: #2b2b2b;
+        --vscode-input-background: #313131;
+        --vscode-input-border: #3c3c3c;
+        --vscode-input-foreground: #cccccc;
+        --vscode-input-placeholderForeground: #858585;
+        --vscode-focusBorder: #0078d4;
+        --vscode-button-background: #0078d4;
+        --vscode-button-foreground: #ffffff;
+        --vscode-button-secondaryBackground: #313131;
+        --vscode-list-hoverBackground: #2a2d2e;
+        --vscode-list-activeSelectionBackground: #04395e;
+        --vscode-list-activeSelectionForeground: #ffffff;
+        --vscode-menu-background: #1f1f1f;
+        --vscode-menu-border: #454545;
+        --vscode-menu-foreground: #cccccc;
+        --vscode-menu-selectionBackground: #0078d4;
+        --vscode-menu-selectionForeground: #ffffff;
+        --vscode-menu-separatorBackground: #454545;
+        --vscode-editorInfo-background: rgba(0, 120, 212, 0.14);
+        --vscode-editorInfo-border: rgba(0, 120, 212, 0.45);
+        --vscode-editorInfo-foreground: #3794ff;
+        --vscode-editorWarning-foreground: #cca700;
+        --vscode-inputValidation-warningBorder: #b89500;
+        --vscode-terminal-ansiGreen: #2ea043;
+        --vscode-terminal-ansiYellow: #d29922;
+        --vscode-terminal-ansiBlue: #3794ff;
+        --vscode-terminal-ansiMagenta: #bc3fbc;
+        --vscode-charts-yellow: #cca700;
+
+        --module-font-xs: 11px;
+        --module-font-sm: 12px;
+        --module-font-md: 13px;
+        --module-font-lg: 15px;
+        --module-icon-size: 16px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #e9eef5;
+        font-family: var(--vscode-font-family);
+        color: #0f172a;
+      }
+
+      .page-nav {
+        max-width: 1140px;
+        margin: 0 auto 20px;
+        padding: 12px 16px;
+        background: #ffffff;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        font-size: 13px;
+      }
+      .page-nav strong {
+        margin-right: 8px;
+        color: #0f172a;
+      }
+      .page-nav a {
+        color: #0f6cbd;
+        text-decoration: none;
+        padding: 4px 8px;
+        border-radius: 4px;
+        background: #f1f5f9;
+      }
+      .page-nav a:hover {
+        background: #e2e8f0;
+      }
+
+      /* Stage wrapper for annotated export */
+      .anno-stage {
+        position: relative;
+        margin: 0 auto 36px;
+        padding: 22px 24px 24px;
+        background: var(--stage-bg);
+        border: 1px solid var(--stage-border);
+        border-radius: 10px;
+      }
+
+      .stage-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 16px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #dde4ee;
+      }
+      .stage-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #0f172a;
+      }
+      .stage-title code {
+        display: inline-block;
+        padding: 2px 7px;
+        margin-right: 6px;
+        border-radius: 4px;
+        background: #0f6cbd;
+        color: #ffffff;
+        font-family: Consolas, "SFMono-Regular", monospace;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .stage-subtitle {
+        font-size: 12px;
+        color: #64748b;
+      }
+
+      .stage-grid {
+        display: grid;
+        align-items: start;
+        position: relative;
+      }
+      .stage-grid.two-sides {
+        grid-template-columns: 268px 42px 368px 42px 268px;
+        width: 988px;
+      }
+      .stage-grid.right-only-sidebar {
+        grid-template-columns: 380px 46px 396px;
+        width: 822px;
+      }
+      .stage-grid.right-only-dialog {
+        grid-template-columns: 492px 46px 380px;
+        width: 918px;
+      }
+      .stage-grid.right-only-settings {
+        grid-template-columns: 540px 46px 360px;
+        width: 946px;
+      }
+
+      .anno-stage.w-two-sides {
+        width: 1036px;
+      }
+      .anno-stage.w-right-sidebar {
+        width: 870px;
+      }
+      .anno-stage.w-right-dialog {
+        width: 966px;
+      }
+      .anno-stage.w-right-settings {
+        width: 994px;
+      }
+
+      .callout-col {
+        position: relative;
+        min-height: 100px;
+      }
+
+      .callout-card {
+        position: absolute;
+        left: 0;
+        right: 0;
+        background: var(--callout-bg);
+        border: 1px solid var(--callout-border);
+        border-left: 3px solid var(--callout-accent);
+        border-radius: 6px;
+        padding: 8px 10px;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+        z-index: 5;
+      }
+      .callout-col.left .callout-card {
+        border-left: 1px solid var(--callout-border);
+        border-right: 3px solid var(--callout-accent);
+      }
+      .callout-head {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 4px;
+      }
+      .callout-id {
+        display: inline-flex;
+        align-items: center;
+        padding: 1px 6px;
+        border-radius: 4px;
+        background: #e0effe;
+        color: #0b5394;
+        font-family: Consolas, "SFMono-Regular", monospace;
+        font-size: 11.5px;
+        font-weight: 700;
+      }
+      .callout-name {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--callout-text);
+      }
+      .callout-desc {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.48;
+        color: var(--callout-muted);
+      }
+      .callout-desc b {
+        color: #0f172a;
+        font-weight: 600;
+      }
+
+      .anno-svg-layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 10;
+        overflow: visible;
+      }
+
+      /* =====================================================================
+     Authentic VS Code UI Chrome + Exact moduleSidebarHtml.ts Styles
+     ===================================================================== */
+      .vsc-frame {
+        background: var(--vscode-sideBar-background);
+        color: var(--vscode-foreground);
+        border: 1px solid #383838;
+        border-radius: 6px;
+        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
+        overflow: visible;
+        position: relative;
+      }
+
+      /* Activity + Container Header */
+      .vsc-container-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 30px;
+        padding: 0 10px 0 12px;
+        background: #181818;
+        border-bottom: 1px solid #252526;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: #9d9d9d;
+        border-radius: 6px 6px 0 0;
+      }
+
+      /* Native View Title Bar (view == csmModules.view) */
+      .vsc-view-header {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 8px;
+        background: #1f1f1f;
+        border-bottom: 1px solid #2b2b2b;
+        position: relative;
+      }
+      .vsc-view-chevron {
+        width: 14px;
+        height: 14px;
+        color: #cccccc;
+        flex: 0 0 auto;
+      }
+      .vsc-view-title {
+        font-size: 11px;
+        font-weight: 700;
+        color: #cccccc;
+        white-space: nowrap;
+      }
+      .vsc-view-desc {
+        font-size: 11px;
+        color: #8c8c8c;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .vsc-view-actions {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+      }
+      .vsc-action-icon {
+        width: 22px;
+        height: 22px;
+        border-radius: 4px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #c5c5c5;
+      }
+      .vsc-action-icon.active-menu {
+        background: #313131;
+        color: #ffffff;
+      }
+      .vsc-action-icon svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      /* Native VS Code Context / Overflow Menu */
+      .vsc-native-menu {
+        position: absolute;
+        background: var(--vscode-menu-background);
+        border: 1px solid var(--vscode-menu-border);
+        border-radius: 5px;
+        padding: 4px;
+        min-width: 214px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+        z-index: 15;
+      }
+      .vsc-menu-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 10px;
+        border-radius: 3px;
+        font-size: 12.5px;
+        color: var(--vscode-menu-foreground);
+        white-space: nowrap;
+      }
+      .vsc-menu-item.highlighted {
+        background: var(--vscode-menu-selectionBackground);
+        color: var(--vscode-menu-selectionForeground);
+      }
+      .vsc-menu-sep {
+        height: 1px;
+        margin: 4px 6px;
+        background: var(--vscode-menu-separatorBackground);
+      }
+
+      /* Native Tooltip */
+      .vsc-tooltip {
+        display: inline-block;
+        padding: 2px 7px;
+        font-size: 11px;
+        color: #cccccc;
+        background: #252526;
+        border: 1px solid #454545;
+        border-radius: 3px;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+        white-space: nowrap;
+      }
+
+      /* Webview Body (exact copy of moduleSidebarHtml.ts CSS) */
+      .csm-webview-body {
+        padding: 10px;
+        font-size: var(--module-font-md);
+        line-height: 1.45;
+        color: var(--vscode-foreground);
+        background: var(--vscode-sideBar-background);
+        border-radius: 0 0 6px 6px;
+      }
+      .csm-webview-body button {
+        font: inherit;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        padding: 6px 10px;
+        background: transparent;
+        color: var(--vscode-foreground);
+      }
+      .csm-webview-body button.primary {
+        background: var(--vscode-button-background);
+        color: var(--vscode-button-foreground);
+        font-size: 12px;
+        padding: 5px 12px;
+      }
+      .header {
+        display: grid;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      .search-box {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        height: 32px;
+        padding: 0 6px 0 10px;
+        border-radius: 4px;
+        background: var(--vscode-input-background);
+        border: 1px solid var(--vscode-input-border);
+      }
+      .search-icon {
+        display: inline-flex;
+        align-items: center;
+        color: var(--vscode-input-placeholderForeground);
+      }
+      .search-icon svg {
+        width: 15px;
+        height: 15px;
+      }
+      .search-placeholder {
+        flex: 1 1 auto;
+        font-size: var(--module-font-md);
+        color: var(--vscode-input-placeholderForeground);
+      }
+      .toolbar-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .toolbar-meta {
+        font-size: var(--module-font-sm);
+        color: var(--vscode-descriptionForeground);
+        white-space: nowrap;
+      }
+      .scope-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .scope-switch .toolbar-button {
+        height: 22px;
+        padding: 0 9px;
+        font-size: 11.5px;
+        border-radius: 999px;
+        border: 1px solid var(--vscode-panel-border);
+        color: var(--vscode-descriptionForeground);
+        display: inline-flex;
+        align-items: center;
+      }
+      .scope-switch .toolbar-button.active {
+        color: var(--vscode-foreground);
+        background: var(--vscode-editorWidget-background);
+        border-color: var(--vscode-focusBorder);
+      }
+      .workspace-summary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: var(--module-font-sm);
+        color: var(--vscode-descriptionForeground);
+      }
+      .list {
+        display: grid;
+        gap: 6px;
+      }
+      .list-section {
+        display: grid;
+        gap: 7px;
+      }
+      .list-section + .list-section {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--vscode-panel-border);
+      }
+      .section-toggle {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 2px 4px !important;
+        text-align: left;
+      }
+      .section-title {
+        font-size: var(--module-font-sm);
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: var(--vscode-descriptionForeground);
+      }
+      .section-meta {
+        margin-left: auto;
+        font-size: var(--module-font-xs);
+        color: var(--vscode-descriptionForeground);
+      }
+      .section-chevron {
+        width: 14px;
+        height: 14px;
+        color: var(--vscode-descriptionForeground);
+      }
+      .module-card {
+        border-radius: 6px;
+        padding: 8px 10px;
+        background: var(--vscode-editorWidget-background);
+        border: 1px solid var(--vscode-panel-border);
+        position: relative;
+      }
+      .local-module-card.managed {
+        border-left: 3px solid var(--vscode-terminal-ansiGreen);
+        padding-left: 8px;
+      }
+      .local-module-card.unmanaged {
+        border-style: dashed;
+        border-color: #3f3f46;
+      }
+      .module-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px;
+        align-items: flex-start;
+      }
+      .module-main {
+        min-width: 0;
+        display: grid;
+        gap: 1px;
+      }
+      .title-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .module-name {
+        font-size: var(--module-font-md);
+        font-weight: 600;
+        color: #e2e2e2;
+      }
+      .module-owner {
+        font-size: var(--module-font-xs);
+        color: var(--vscode-descriptionForeground);
+      }
+      .module-header-tools {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+      .action-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 1px;
+      }
+      .icon-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        padding: 0 !important;
+        color: var(--vscode-descriptionForeground);
+      }
+      .icon-button.highlight-btn {
+        background: #2f3336;
+        color: #ffffff;
+        border-color: #0078d4;
+      }
+      .icon-button.active {
+        color: var(--vscode-charts-yellow);
+      }
+      .icon-button svg {
+        width: 15px;
+        height: 15px;
+      }
+      .summary {
+        margin-top: 4px;
+        font-size: var(--module-font-sm);
+        line-height: 1.38;
+        color: var(--vscode-descriptionForeground);
+      }
+      .card-footer {
+        display: flex;
+        justify-content: flex-start;
+        gap: 6px;
+        margin-top: 4px;
+      }
+      .card-footer-note {
+        font-size: var(--module-font-xs);
+        color: var(--vscode-descriptionForeground);
+      }
+      .meta-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 6px;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0 6px;
+        height: 18px;
+        border-radius: 10px;
+        font-size: var(--module-font-xs);
+        border: 1px solid #3a3a3a;
+        color: var(--vscode-descriptionForeground);
+        white-space: nowrap;
+      }
+      .badge.lv-version {
+        border-color: var(--vscode-button-background);
+        color: #4daafc;
+        font-weight: 600;
+      }
+      .badge.applied {
+        border-color: rgba(46, 160, 67, 0.45);
+        color: var(--vscode-terminal-ansiGreen);
+      }
+      .badge.private {
+        border-color: var(--vscode-inputValidation-warningBorder);
+        color: var(--vscode-editorWarning-foreground);
+      }
+      .badge.submodule {
+        border-color: rgba(188, 63, 188, 0.45);
+        color: #d16dd1;
+      }
+      .badge.copy {
+        border-color: rgba(55, 148, 255, 0.5);
+        color: var(--vscode-terminal-ansiBlue);
+      }
+      .badge.module-version {
+        border-color: rgba(55, 148, 255, 0.45);
+        color: var(--vscode-editorInfo-foreground);
+      }
+      .empty-state {
+        padding: 18px 14px;
+        border-radius: 6px;
+        background: var(--vscode-editorWidget-background);
+        border: 1px dashed #3c3c3c;
+      }
+      .empty-state h2 {
+        margin: 0;
+        font-size: var(--module-font-lg);
+        color: #e2e2e2;
+      }
+      .empty-state p {
+        margin: 6px 0 12px;
+        font-size: var(--module-font-sm);
+        color: var(--vscode-descriptionForeground);
+      }
+
+      /* =====================================================================
+     VS Code QuickPick / InputBox / Modal Stack Styles (P02 / P03 / P04)
+     ===================================================================== */
+      .vsc-dialog-stack {
+        background: #181818;
+        border: 1px solid #383838;
+        border-radius: 6px;
+        padding: 14px 16px;
+        display: grid;
+        gap: 14px;
+        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
+      }
+      .dialog-step-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: #8c8c8c;
+        margin-bottom: 5px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .vsc-quickinput {
+        background: #252526;
+        border: 1px solid #454545;
+        border-radius: 5px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+        overflow: hidden;
+      }
+      .vsc-qi-titlebar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 5px 10px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #cccccc;
+        background: #1f1f1f;
+        border-bottom: 1px solid #333333;
+      }
+      .vsc-qi-action-btn {
+        font-size: 11px;
+        color: #4daafc;
+        background: rgba(0, 120, 212, 0.15);
+        border: 1px solid rgba(0, 120, 212, 0.4);
+        border-radius: 3px;
+        padding: 1px 6px;
+      }
+      .vsc-qi-input-wrap {
+        padding: 6px 8px;
+        border-bottom: 1px solid #333333;
+      }
+      .vsc-qi-input {
+        height: 26px;
+        padding: 0 8px;
+        border-radius: 3px;
+        background: #313131;
+        border: 1px solid var(--vscode-focusBorder);
+        color: #e2e2e2;
+        font-size: 12.5px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .vsc-qi-input.placeholder {
+        color: #8c8c8c;
+      }
+      .vsc-qi-prompt {
+        padding: 6px 10px 8px;
+        font-size: 11.5px;
+        line-height: 1.45;
+        color: #a6a6a6;
+      }
+      .vsc-qi-list {
+        padding: 3px 4px;
+        display: grid;
+        gap: 1px;
+      }
+      .vsc-qi-item {
+        padding: 5px 8px;
+        border-radius: 3px;
+        display: grid;
+        gap: 2px;
+      }
+      .vsc-qi-item.selected {
+        background: var(--vscode-list-activeSelectionBackground);
+        color: var(--vscode-list-activeSelectionForeground);
+      }
+      .vsc-qi-item-top {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        font-size: 12.5px;
+      }
+      .vsc-qi-item-label {
+        font-weight: 500;
+        color: #e8e8e8;
+      }
+      .vsc-qi-item-desc {
+        font-size: 11.5px;
+        color: #9d9d9d;
+      }
+      .vsc-qi-item.selected .vsc-qi-item-desc {
+        color: #c8e1ff;
+      }
+      .vsc-qi-item-detail {
+        font-size: 11px;
+        color: #8c8c8c;
+      }
+      .vsc-qi-item.selected .vsc-qi-item-detail {
+        color: #b5d4f5;
+      }
+
+      /* Native VS Code Modal Dialog */
+      .vsc-modal {
+        background: #252526;
+        border: 1px solid #454545;
+        border-radius: 6px;
+        padding: 14px 16px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      }
+      .vsc-modal-body {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+      }
+      .vsc-modal-warn-icon {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: rgba(204, 167, 0, 0.2);
+        color: #cca700;
+        font-weight: 700;
+        font-size: 13px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        margin-top: 2px;
+      }
+      .vsc-modal-text {
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: #dddddd;
+      }
+      .vsc-modal-sub {
+        margin-top: 4px;
+        font-size: 11.5px;
+        color: #9d9d9d;
+      }
+      .vsc-modal-buttons {
+        margin-top: 12px;
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      .vsc-btn-primary {
+        background: #0078d4;
+        color: #ffffff;
+        font-size: 12px;
+        padding: 4px 12px;
+        border-radius: 3px;
+      }
+      .vsc-btn-secondary {
+        background: #313131;
+        color: #cccccc;
+        border: 1px solid #454545;
+        font-size: 12px;
+        padding: 4px 12px;
+        border-radius: 3px;
+      }
+
+      /* =====================================================================
+     VS Code Settings Editor Styles (P05)
+     ===================================================================== */
+      .vsc-settings-frame {
+        background: #1e1e1e;
+        border: 1px solid #383838;
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
+      }
+      .vsc-settings-tabbar {
+        height: 30px;
+        background: #181818;
+        border-bottom: 1px solid #2b2b2b;
+        display: flex;
+        align-items: center;
+        padding: 0 12px;
+        font-size: 12px;
+        color: #e2e2e2;
+        gap: 8px;
+      }
+      .vsc-settings-search {
+        margin: 10px 14px 8px;
+        height: 28px;
+        padding: 0 10px;
+        background: #313131;
+        border: 1px solid #3c3c3c;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        font-family: Consolas, monospace;
+        font-size: 12px;
+        color: #cccccc;
+      }
+      .vsc-settings-section-title {
+        padding: 4px 14px 6px;
+        font-size: 14px;
+        font-weight: 700;
+        color: #e2e2e2;
+        border-bottom: 1px solid #2b2b2b;
+      }
+      .vsc-setting-item {
+        padding: 10px 14px 12px 16px;
+        border-bottom: 1px solid #262626;
+        border-left: 2px solid transparent;
+        position: relative;
+      }
+      .vsc-setting-item.modified {
+        border-left-color: #0078d4;
+      }
+      .vsc-setting-title {
+        font-size: 12.5px;
+        color: #e2e2e2;
+        font-weight: 600;
+      }
+      .vsc-setting-title span.cat {
+        color: #9d9d9d;
+        font-weight: 500;
+      }
+      .vsc-setting-desc {
+        margin: 4px 0 7px;
+        font-size: 12px;
+        line-height: 1.45;
+        color: #9d9d9d;
+      }
+      .vsc-setting-select,
+      .vsc-setting-text {
+        height: 26px;
+        max-width: 340px;
+        padding: 0 8px;
+        background: #313131;
+        border: 1px solid #3c3c3c;
+        border-radius: 3px;
+        color: #e2e2e2;
+        font-size: 12.5px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .vsc-setting-checkbox-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-top: 5px;
+      }
+      .vsc-checkbox {
+        width: 16px;
+        height: 16px;
+        border-radius: 3px;
+        background: #313131;
+        border: 1px solid #4f4f4f;
+        flex: 0 0 auto;
+        margin-top: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="page-nav">
+      <strong>UI 原型图解导航：</strong>
+      <a href="#stage-p01-overview">P01 总览图</a>
+      <a href="#stage-p01-menu">P01 局部图A（切换菜单与未登录态）</a>
+      <a href="#stage-p01-cards">P01 局部图B（双源卡片共存与右键菜单）</a>
+      <a href="#stage-p02">P02 切换源与登录弹层</a>
+      <a href="#stage-p03">P03 引入方式与 Release</a>
+      <a href="#stage-p04">P04 创建 GitLab 仓库向导</a>
+      <a href="#stage-p05">P05 扩展设置项</a>
+    </nav>
+
+    <!-- Reusable SVG Defs -->
+    <svg width="0" height="0" style="position: absolute">
+      <defs>
+        <g id="ic-refresh">
+          <path
+            fill="currentColor"
+            d="M14 3.5V6.5C14 6.78 13.78 7 13.5 7H10.5C10.22 7 10 6.78 10 6.5C10 6.22 10.22 6 10.5 6H12.58C11.78 4.17 10.01 3 8 3C5.78 3 3.8 4.5 3.19 6.64C3.13 6.86 2.93 7 2.71 7C2.66 7 2.62 7 2.57 6.98C2.3 6.9 2.15 6.63 2.23 6.36C2.96 3.79 5.33 2 8 2C10.05 2 11.91 3.02 13 4.69V3.5C13 3.22 13.22 3 13.5 3C13.78 3 14 3.22 14 3.5ZM13.42 9.02C13.16 8.95 12.88 9.1 12.8 9.37C12.19 11.51 10.22 13.01 7.99 13.01C5.98 13.01 4.21 11.84 3.41 10.01H5.49C5.77 10.01 5.99 9.79 5.99 9.51C5.99 9.23 5.77 9.01 5.49 9.01H2.49C2.21 9.01 1.99 9.23 1.99 9.51V12.51C1.99 12.79 2.21 13.01 2.49 13.01C2.77 13.01 2.99 12.79 2.99 12.51V11.32C4.08 12.98 5.94 14.01 7.99 14.01C10.66 14.01 13.03 12.22 13.76 9.65C13.84 9.38 13.68 9.11 13.41 9.03Z"
+          />
+        </g>
+        <g id="ic-account">
+          <path
+            fill="currentColor"
+            d="M8 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm-2 3a2 2 0 1 1 4 0 2 2 0 0 1-4 0zm2 4c-3.05 0-5.5 1.9-5.5 4.25 0 .41.34.75.75.75h9.5c.41 0 .75-.34.75-.75C13.5 10.9 11.05 9 8 9zm-4.42 4c.32-1.69 2.18-3 4.42-3s4.1 1.31 4.42 3H3.58z"
+          />
+        </g>
+        <g id="ic-signout">
+          <path
+            fill="currentColor"
+            d="M6.5 2h-3A1.5 1.5 0 0 0 2 3.5v9A1.5 1.5 0 0 0 3.5 14h3a.5.5 0 0 0 0-1h-3a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h3a.5.5 0 0 0 0-1zm4.85 3.15 2.5 2.5a.5.5 0 0 1 0 .7l-2.5 2.5a.5.5 0 0 1-.7-.7L12.29 8.5H6.5a.5.5 0 0 1 0-1h5.79l-1.64-1.65a.5.5 0 0 1 .7-.7z"
+          />
+        </g>
+        <g id="ic-more">
+          <circle cx="3.5" cy="8" r="1.2" fill="currentColor" />
+          <circle cx="8" cy="8" r="1.2" fill="currentColor" />
+          <circle cx="12.5" cy="8" r="1.2" fill="currentColor" />
+        </g>
+        <g id="ic-search">
+          <path
+            fill="currentColor"
+            d="M10.02 10.73C9.07 11.52 7.84 12 6.5 12 3.46 12 1 9.54 1 6.5S3.46 1 6.5 1 12 3.46 12 6.5c0 1.34-.48 2.57-1.27 3.52l3.12 3.13a.5.5 0 0 1-.7.7l-3.13-3.12zM11 6.5a4.5 4.5 0 1 0-9 0 4.5 4.5 0 0 0 9 0z"
+          />
+        </g>
+        <g id="ic-filter">
+          <path
+            fill="currentColor"
+            d="M9.5 14H6.5a.5.5 0 0 1-.5-.5V9.33c0-.4-.16-.78-.44-1.06L1.56 4.27A1.91 1.91 0 0 1 2.91 1h10.18a1.91 1.91 0 0 1 1.35 3.27l-4 4c-.28.28-.44.66-.44 1.06v4.17a.5.5 0 0 1-.5.5zM7 13h2V9.33c0-.67.26-1.3.73-1.77l4-4A.91.91 0 0 0 13.09 2H2.91a.91.91 0 0 0-.64 1.56l4 4c.47.47.73 1.1.73 1.77V13z"
+          />
+        </g>
+        <g id="ic-folder">
+          <path
+            fill="currentColor"
+            d="M2 4.5V9.1L2.92 7.5C3.46 6.57 4.45 6 5.52 6h6.39A1.5 1.5 0 0 0 10.5 5H7a.5.5 0 0 1-.35-.15L4.94 3.15A.5.5 0 0 0 4.59 3H3.5A1.5 1.5 0 0 0 2 4.5zM7.07 14H3.5A2.5 2.5 0 0 1 1 11.5v-7A2.5 2.5 0 0 1 3.5 2h1.09c.4 0 .78.16 1.06.44L7.21 4h3.29a2.5 2.5 0 0 1 2.46 2.04 2.5 2.5 0 0 1 1.7 3.71l-1.58 2.75A2.5 2.5 0 0 1 10.48 14H7.07zM5.52 7c-.71 0-1.37.38-1.73 1L2.2 10.75A1.5 1.5 0 0 0 3.5 13h6.98c.71 0 1.37-.38 1.73-1l1.59-2.75A1.5 1.5 0 0 0 12.5 7H5.52z"
+          />
+        </g>
+        <g id="ic-readme">
+          <path
+            fill="currentColor"
+            d="M2.5 2A1.5 1.5 0 0 0 1 3.5v9A1.5 1.5 0 0 0 2.5 14H6c.82 0 1.54-.39 2-1 .46.61 1.18 1 2 1h3.5a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 13.5 2H10c-.82 0-1.54.39-2 1-.46-.61-1.18-1-2-1H2.5zM7.5 4.5v7A1.5 1.5 0 0 1 6 13H2.5a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5H6a1.5 1.5 0 0 1 1.5 1.5zm1 7v-7A1.5 1.5 0 0 1 10 3h3.5a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5H10a1.5 1.5 0 0 1-1.5-1.5z"
+          />
+        </g>
+        <g id="ic-external">
+          <path
+            fill="currentColor"
+            d="M15 9.5v3a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 1 12.5v-9A2.5 2.5 0 0 1 3.5 1h3a.5.5 0 0 1 0 1h-3A1.5 1.5 0 0 0 2 3.5v9A1.5 1.5 0 0 0 3.5 14h9a1.5 1.5 0 0 0 1.5-1.5v-3a.5.5 0 0 1 1 0zM14.5 1h-5a.5.5 0 0 0 0 1h3.79L9.15 6.15a.5.5 0 1 0 .7.7L14 2.71V6.5a.5.5 0 0 0 1 0v-5a.5.5 0 0 0-.5-.5z"
+          />
+        </g>
+        <g id="ic-lock">
+          <path
+            fill="currentColor"
+            d="M8 9a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm0-8a3 3 0 0 1 3 3v2h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h1V4a3 3 0 0 1 3-3zM4 7a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H4zm4-5a2 2 0 0 0-2 2v2h4V4a2 2 0 0 0-2-2z"
+          />
+        </g>
+        <g id="ic-link">
+          <path
+            fill="currentColor"
+            d="M9.5 4h1A3.5 3.5 0 0 1 14 7.5 3.5 3.5 0 0 1 10.5 11h-1a.5.5 0 0 1 0-1h1a2.5 2.5 0 0 0 0-5h-1a.5.5 0 0 1 0-1zm-4 0h1a.5.5 0 0 1 0 1h-1a2.5 2.5 0 0 0 0 5h1a.5.5 0 0 1 0 1h-1A3.5 3.5 0 0 1 2 7.5 3.5 3.5 0 0 1 5.5 4zm0 3h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1 0-1z"
+          />
+        </g>
+        <g id="ic-plus">
+          <path
+            fill="currentColor"
+            d="M4.85 4.85a.5.5 0 0 1-.7-.7l3-3a.5.5 0 0 1 .7 0l3 3a.5.5 0 0 1-.7.7L8 2.71V9.5a.5.5 0 0 1-1 0V2.71L4.85 4.85zM9.95 13H12.5a.5.5 0 0 1 0 1H9.95a2.5 2.5 0 0 1-4.9 0H2.5a.5.5 0 0 1 0-1h2.55a2.5 2.5 0 0 1 4.9 0zM6.09 14a1.5 1.5 0 1 0 2.82-1 1.5 1.5 0 0 0-2.82 1z"
+          />
+        </g>
+        <g id="ic-bookmark">
+          <path
+            fill="currentColor"
+            d="M3.78 13.92A.5.5 0 0 1 3 13.5V4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v9.5a.5.5 0 0 1-.78.42L8 11.1l-4.22 2.82zM12 4a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v8.57l3.72-2.49a.5.5 0 0 1 .56 0L12 12.57V4z"
+          />
+        </g>
+        <g id="ic-star-full">
+          <path
+            fill="currentColor"
+            d="M15.02 7.25l-2.82 2.75.67 3.88a.78.78 0 0 1-1.13.83L8 12.88l-3.74 1.83a.78.78 0 0 1-1.13-.83l.67-3.88L.98 7.25a.78.78 0 0 1 .44-1.33l3.9-.57L7.06 1.8a.84.84 0 0 1 1.5 0l1.74 3.55 3.9.57a.78.78 0 0 1 .44 1.33z"
+          />
+        </g>
+        <g id="ic-star-empty">
+          <path
+            fill="currentColor"
+            d="M11.93 15a.9.9 0 0 1-.44-.11L8 13.06l-3.48 1.83a.92.92 0 0 1-1.39-.99l.67-3.88L.98 7.25a.92.92 0 0 1 .53-1.63l3.9-.56L7.14 1.53a.95.95 0 0 1 1.71 0l1.75 3.53 3.89.56a.92.92 0 0 1 .53 1.63l-2.82 2.75.67 3.88a.92.92 0 0 1-.94 1.12zM7.96 1.97L6.07 5.97l-4.42.65 3.22 3.03-.75 4.4L8 11.93l3.89 2.04-.76-4.32 3.19-3.11-4.39-.57-1.97-4z"
+          />
+        </g>
+        <g id="ic-chev-down">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M4 6l4 4 4-4"
+          />
+        </g>
+      </defs>
+    </svg>
+
+    <!-- =========================================================================
+     STAGE 1: P01 总览图（GitLab 已连接态 & 双源工作区共存）
+     ========================================================================= -->
+    <section class="anno-stage w-right-sidebar" id="stage-p01-overview">
+      <div class="stage-header">
+        <div class="stage-title">
+          <code>P01</code>CSM 模块侧边栏 — 总览图（GitLab 已登录 &amp;
+          工作区双源共存）
+        </div>
+        <div class="stage-subtitle">
+          布局、字号、配色与卡片操作组保持 100% 原样，零新增主界面按钮
+        </div>
+      </div>
+      <div class="stage-grid right-only-sidebar">
+        <!-- Left: Authentic VS Code Sidebar Screenshot -->
+        <div class="vsc-frame" data-frame>
+          <div class="vsc-container-bar"><span>CSM 模块</span></div>
+          <div
+            class="vsc-view-header"
+            id="p01-ov-01"
+            data-num="01"
+            data-side="right"
+            data-ax="right-pad"
+            data-ay="center"
+          >
+            <svg class="vsc-view-chevron" viewBox="0 0 16 16">
+              <use href="#ic-chev-down" />
+            </svg>
+            <span class="vsc-view-title">已登录为 zhangsan</span>
+            <span class="vsc-view-desc">更新于刚刚</span>
+            <div class="vsc-view-actions" style="margin-right: 20px">
+              <span class="vsc-action-icon"
+                ><svg viewBox="0 0 16 16"><use href="#ic-refresh" /></svg
+              ></span>
+              <span class="vsc-action-icon"
+                ><svg viewBox="0 0 16 16"><use href="#ic-signout" /></svg
+              ></span>
+              <span class="vsc-action-icon"
+                ><svg viewBox="0 0 16 16"><use href="#ic-more" /></svg
+              ></span>
+            </div>
+          </div>
+
+          <div class="csm-webview-body">
+            <section class="header">
+              <div
+                class="search-box"
+                id="p01-ov-02"
+                data-num="02"
+                data-side="right"
+                data-ax="offset-right:42"
+                data-ay="center"
+                data-bypass-up="19"
+              >
+                <span class="search-icon"
+                  ><svg viewBox="0 0 16 16"><use href="#ic-search" /></svg
+                ></span>
+                <span class="search-placeholder">搜索模块</span>
+                <button class="icon-button">
+                  <svg viewBox="0 0 16 16"><use href="#ic-filter" /></svg>
+                </button>
+              </div>
+              <div
+                id="p01-ov-03"
+                data-num="03"
+                data-side="right"
+                data-ax="offset-right:22"
+                data-ay="bottom-offset:9"
+                style="display: grid; gap: 6px"
+              >
+                <div class="toolbar-row">
+                  <span class="toolbar-meta"
+                    >已应用 2 个 | 3 个工作区项 | 3 个目录项</span
+                  >
+                  <div class="scope-switch">
+                    <button class="toolbar-button active">全部</button>
+                    <button class="toolbar-button">工作区</button>
+                    <button class="toolbar-button">目录</button>
+                  </div>
+                </div>
+                <div class="workspace-summary">
+                  <span>ate-bench-app &mdash; csm/</span>
+                  <span>lv2020</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="list">
+              <!-- Workspace Section -->
+              <section class="list-section">
+                <button type="button" class="section-toggle">
+                  <span class="section-title">工作区</span>
+                  <span class="section-meta">已管理 2 个 | 未管理 1 个</span>
+                  <svg class="section-chevron" viewBox="0 0 16 16">
+                    <use href="#ic-chev-down" />
+                  </svg>
+                </button>
+                <div class="list">
+                  <!-- Managed group wrapper for P01-04 -->
+                  <div
+                    id="p01-ov-04"
+                    data-num="04"
+                    data-side="right"
+                    data-ax="offset-right:22"
+                    data-ay="51"
+                    style="display: grid; gap: 6px"
+                  >
+                    <article class="module-card local-module-card managed">
+                      <div class="module-header">
+                        <div class="module-main">
+                          <div class="title-row">
+                            <span class="module-name"
+                              >Communicable-State-Machine</span
+                            >
+                          </div>
+                          <div class="module-owner">@NEVSTOP-LAB</div>
+                        </div>
+                        <div class="module-header-tools">
+                          <div class="action-toolbar">
+                            <button class="icon-button">
+                              <svg viewBox="0 0 16 16">
+                                <use href="#ic-folder" />
+                              </svg>
+                            </button>
+                            <button class="icon-button">
+                              <svg viewBox="0 0 16 16">
+                                <use href="#ic-readme" />
+                              </svg>
+                            </button>
+                            <button class="icon-button">
+                              <svg viewBox="0 0 16 16">
+                                <use href="#ic-external" />
+                              </svg>
+                            </button>
+                            <button class="icon-button">
+                              <svg viewBox="0 0 16 16">
+                                <use href="#ic-refresh" />
+                              </svg>
+                            </button>
+                            <button class="icon-button">
+                              <svg viewBox="0 0 16 16">
+                                <use href="#ic-lock" />
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="card-footer">
+                        <div class="card-footer-note">
+                          路径：csm/Communicable-State-Machine
+                        </div>
+                      </div>
+                      <div class="meta-row">
+                        <span class="badge lv-version">lv2020</span>
+                        <span class="badge applied">已管理</span>
+                        <span class="badge">已锁定</span>
+                        <span class="badge submodule">子模块</span>
+                        <span class="badge">公开</span>
+                        <span class="badge module-version">v2025.1</span>
+                      </div>
+                    </article>
+
+                    <article class="module-card local-module-card managed">
+                      <div class="module-header">
+                        <div class="module-main">
+                          <div class="title-row">
+                            <span class="module-name">ni-dmm-driver</span>
+                          </div>
+                          <div class="module-owner">@hw-team/dmm</div>
+                        </div>
+                        <div class="module-header-tools">
+                          <div class="action-toolbar">
+                            <button class="icon-button">
+                              <svg viewBox="0 0 16 16">
+                                <use href="#ic-folder" />
+                              </svg>
+                            </button>
+                            <button class="icon-button">
+                              <svg viewBox="0 0 16 16">
+                                <use href="#ic-readme" />
+                              </svg>
+                            </button>
+                            <button class="icon-button">
+                              <svg viewBox="0 0 16 16">
+                                <use href="#ic-external" />
+                              </svg>
+                            </button>
+                            <button class="icon-button">
+                              <svg viewBox="0 0 16 16">
+                                <use href="#ic-refresh" />
+                              </svg>
+                            </button>
+                            <button class="icon-button">
+                              <svg viewBox="0 0 16 16">
+                                <use href="#ic-lock" />
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="summary">
+                        内网 PXI 数字万用表 CSM 采集模块
+                      </div>
+                      <div class="card-footer">
+                        <div class="card-footer-note">
+                          路径：csm/HAL/ni-dmm-driver
+                        </div>
+                      </div>
+                      <div class="meta-row">
+                        <span class="badge lv-version">lv2020</span>
+                        <span class="badge applied">已管理</span>
+                        <span class="badge">已锁定</span>
+                        <span class="badge submodule">子模块</span>
+                        <span class="badge private">私有</span>
+                        <span class="badge module-version"
+                          >main · 8f3a1c2 · 2 天前</span
+                        >
+                      </div>
+                    </article>
+                  </div>
+
+                  <!-- Unmanaged card P01-05 -->
+                  <article
+                    class="module-card local-module-card unmanaged"
+                    id="p01-ov-05"
+                    data-num="05"
+                    data-side="right"
+                    data-ax="offset-right:22"
+                    data-ay="bottom-offset:17"
+                  >
+                    <div class="module-header">
+                      <div class="module-main">
+                        <div class="title-row">
+                          <span class="module-name">ni-pxi-4071</span>
+                        </div>
+                        <div class="module-owner">csm/DMM/ni-pxi-4071</div>
+                      </div>
+                      <div class="module-header-tools">
+                        <div class="action-toolbar">
+                          <button class="icon-button">
+                            <svg viewBox="0 0 16 16">
+                              <use href="#ic-folder" />
+                            </svg>
+                          </button>
+                          <button class="icon-button">
+                            <svg viewBox="0 0 16 16">
+                              <use href="#ic-link" />
+                            </svg>
+                          </button>
+                          <button class="icon-button">
+                            <svg viewBox="0 0 16 16">
+                              <use href="#ic-plus" />
+                            </svg>
+                          </button>
+                          <button class="icon-button">
+                            <svg viewBox="0 0 16 16">
+                              <use href="#ic-bookmark" />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="summary">
+                      该文件夹位于当前本地模块根目录下，但尚未记录到 CSM
+                      模块配置中。
+                    </div>
+                    <div class="meta-row">
+                      <span class="badge lv-version">lv2020</span>
+                      <span class="badge">未管理</span>
+                    </div>
+                  </article>
+                </div>
+              </section>
+
+              <!-- Catalog Section P01-06 -->
+              <section
+                class="list-section"
+                id="p01-ov-06"
+                data-num="06"
+                data-side="right"
+                data-ax="offset-right:22"
+                data-ay="102"
+              >
+                <button type="button" class="section-toggle">
+                  <span class="section-title">目录</span>
+                  <span class="section-meta">1 公开 | 2 私有</span>
+                  <svg class="section-chevron" viewBox="0 0 16 16">
+                    <use href="#ic-chev-down" />
+                  </svg>
+                </button>
+                <div class="list">
+                  <article class="module-card">
+                    <div class="module-header">
+                      <div class="module-main">
+                        <div class="title-row">
+                          <span class="module-name">csm-visa-transport</span>
+                        </div>
+                        <div class="module-owner">@hw-team/bus</div>
+                      </div>
+                      <div class="module-header-tools">
+                        <div class="action-toolbar">
+                          <button class="icon-button active">
+                            <svg viewBox="0 0 16 16">
+                              <use href="#ic-star-full" />
+                            </svg>
+                          </button>
+                          <button class="icon-button">
+                            <svg viewBox="0 0 16 16">
+                              <use href="#ic-external" />
+                            </svg>
+                          </button>
+                          <button class="icon-button">
+                            <svg viewBox="0 0 16 16">
+                              <use href="#ic-readme" />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="summary">
+                      VISA 串口与 GPIB 通用仪器通信状态机模块
+                    </div>
+                    <div class="meta-row">
+                      <span class="badge lv-version">lv2020</span>
+                      <span class="badge">内部</span>
+                      <span class="badge">分支：main</span>
+                      <span class="badge">visa</span>
+                    </div>
+                  </article>
+
+                  <article class="module-card">
+                    <div class="module-header">
+                      <div class="module-main">
+                        <div class="title-row">
+                          <span class="module-name">csm-tdms-logger</span>
+                        </div>
+                        <div class="module-owner">@platform</div>
+                      </div>
+                      <div class="module-header-tools">
+                        <div class="action-toolbar">
+                          <button class="icon-button">
+                            <svg viewBox="0 0 16 16">
+                              <use href="#ic-star-empty" />
+                            </svg>
+                          </button>
+                          <button class="icon-button">
+                            <svg viewBox="0 0 16 16">
+                              <use href="#ic-external" />
+                            </svg>
+                          </button>
+                          <button class="icon-button">
+                            <svg viewBox="0 0 16 16">
+                              <use href="#ic-readme" />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="summary">高速波形数据 TDMS 流盘记录模块</div>
+                    <div class="meta-row">
+                      <span class="badge lv-version">lv2020(64bit)</span>
+                      <span class="badge">公开</span>
+                      <span class="badge">分支：main</span>
+                      <span class="badge">tdms</span>
+                    </div>
+                  </article>
+                </div>
+              </section>
+            </section>
+          </div>
+        </div>
+
+        <div></div>
+        <div class="callout-col right">
+          <div class="callout-card" data-for="p01-ov-01">
+            <div class="callout-head">
+              <span class="callout-id">P01-01</span
+              ><span class="callout-name">视图标题与账号工具栏</span>
+            </div>
+            <p class="callout-desc">
+              顶部显示
+              <b>已登录为 zhangsan</b> 与上次刷新时间；右侧图标保持原样，点击
+              <b>...</b> 可展开 <b>CSM 模块：切换模块源</b>。
+            </p>
+          </div>
+          <div class="callout-card" data-for="p01-ov-02">
+            <div class="callout-head">
+              <span class="callout-id">P01-02</span
+              ><span class="callout-name">搜索与筛选栏</span>
+            </div>
+            <p class="callout-desc">
+              输入关键词实时过滤模块名、所有者（含 GitLab 子组
+              <b>hw-team/dmm</b>）与主题；点击漏斗展开原有的
+              <b>显示 / 范围 / 类型 / 顺序</b> 菜单。
+            </p>
+          </div>
+          <div class="callout-card" data-for="p01-ov-03">
+            <div class="callout-head">
+              <span class="callout-id">P01-03</span
+              ><span class="callout-name">范围切换与目录摘要栏</span>
+            </div>
+            <p class="callout-desc">
+              切换
+              <b>全部 / 工作区 / 目录</b>
+              过滤显示范围，并实时统计已应用模块数、工作区项与当前 GitLab
+              目录项数量。
+            </p>
+          </div>
+          <div class="callout-card" data-for="p01-ov-04">
+            <div class="callout-head">
+              <span class="callout-id">P01-04</span
+              ><span class="callout-name">工作区已管理模块区</span>
+            </div>
+            <p class="callout-desc">
+              展示当前仓库已引入模块，按每张卡片自身源地址独立识别归属平台（GitHub
+              模块与私域 GitLab 模块可在同一工作区并存，互不干扰）。
+            </p>
+          </div>
+          <div class="callout-card" data-for="p01-ov-05">
+            <div class="callout-head">
+              <span class="callout-id">P01-05</span
+              ><span class="callout-name">工作区未管理文件夹区</span>
+            </div>
+            <p class="callout-desc">
+              展示待纳管的本地目录，右侧操作组中的加号按钮随当前激活源切换为
+              <b>创建 GitLab 仓库</b>，点击即可发布至个人或群组空间。
+            </p>
+          </div>
+          <div class="callout-card" data-for="p01-ov-06">
+            <div class="callout-head">
+              <span class="callout-id">P01-06</span
+              ><span class="callout-name">在线模块目录区</span>
+            </div>
+            <p class="callout-desc">
+              展示当前选定 GitLab 实例上含
+              <b>csm-modsets</b> 主题的项目，支持显示多级子组命名空间、<b
+                >内部 / 私有 / 公开</b
+              >
+              徽章、<b>Star 仓库</b> 与勾选批量应用。
+            </p>
+          </div>
+        </div>
+        <svg class="anno-svg-layer"></svg>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+     STAGE 2: P01 局部状态图 A（标题栏 ... 更多菜单展开 & GitLab 未登录态）
+     沿用同一套编号：P01-01 / P01-03 / P01-06
+     ========================================================================= -->
+    <section class="anno-stage w-right-sidebar" id="stage-p01-menu">
+      <div class="stage-header">
+        <div class="stage-title">
+          <code>P01</code>局部状态图 A — 标题栏「...」切换入口展开 &amp; GitLab
+          未登录态
+        </div>
+        <div class="stage-subtitle">
+          沿用 P01
+          稳定区域编号；切换入口收纳在原生「...」菜单内，主工具栏零新增图标
+        </div>
+      </div>
+      <div class="stage-grid right-only-sidebar">
+        <div class="vsc-frame" data-frame>
+          <div class="vsc-container-bar"><span>CSM 模块</span></div>
+          <div
+            class="vsc-view-header"
+            id="p01-mn-01"
+            data-num="01"
+            data-side="right"
+            data-ax="right-pad"
+            data-ay="43"
+          >
+            <svg class="vsc-view-chevron" viewBox="0 0 16 16">
+              <use href="#ic-chev-down" />
+            </svg>
+            <span class="vsc-view-title">可用模块</span>
+            <span class="vsc-view-desc">从未刷新</span>
+            <div class="vsc-view-actions" style="margin-right: 20px">
+              <span class="vsc-action-icon"
+                ><svg viewBox="0 0 16 16"><use href="#ic-refresh" /></svg
+              ></span>
+              <span class="vsc-action-icon"
+                ><svg viewBox="0 0 16 16"><use href="#ic-account" /></svg
+              ></span>
+              <span class="vsc-action-icon active-menu"
+                ><svg viewBox="0 0 16 16"><use href="#ic-more" /></svg
+              ></span>
+            </div>
+            <!-- Native "..." overflow menu -->
+            <div class="vsc-native-menu" style="top: 28px; right: 28px">
+              <div class="vsc-menu-item highlighted">CSM 模块：切换模块源</div>
+              <div class="vsc-menu-sep"></div>
+              <div class="vsc-menu-item">CSM 模块：更改排序方式</div>
+            </div>
+          </div>
+
+          <div class="csm-webview-body">
+            <section class="header">
+              <div class="search-box">
+                <span class="search-icon"
+                  ><svg viewBox="0 0 16 16"><use href="#ic-search" /></svg
+                ></span>
+                <span class="search-placeholder">搜索模块</span>
+                <button class="icon-button">
+                  <svg viewBox="0 0 16 16"><use href="#ic-filter" /></svg>
+                </button>
+              </div>
+              <div
+                id="p01-mn-03"
+                data-num="03"
+                data-side="right"
+                data-ax="offset-right:22"
+                data-ay="bottom-offset:9"
+                style="margin-top: 46px; display: grid; gap: 6px"
+              >
+                <div class="toolbar-row">
+                  <span class="toolbar-meta"
+                    >已应用 0 个 | 0 个目录项 | 已选 0 个</span
+                  >
+                  <div class="scope-switch">
+                    <button class="toolbar-button">全部</button>
+                    <button class="toolbar-button">工作区</button>
+                    <button class="toolbar-button active">目录</button>
+                  </div>
+                </div>
+                <div class="workspace-summary">
+                  <span>ate-bench-app &mdash; csm/</span>
+                  <span>lv2020</span>
+                </div>
+              </div>
+            </section>
+
+            <section
+              class="empty-state"
+              id="p01-mn-06"
+              data-num="06"
+              data-side="right"
+              data-ax="offset-right:22"
+              data-ay="bottom-offset:22"
+            >
+              <h2>登录 GitLab</h2>
+              <p>
+                登录 GitLab
+                以纳入私有模块（当前实例：http://192.168.1.50:8929/gitlab）。
+              </p>
+              <div class="action-toolbar">
+                <button class="primary">连接 GitLab</button>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <div></div>
+        <div class="callout-col right">
+          <div class="callout-card" data-for="p01-mn-01">
+            <div class="callout-head">
+              <span class="callout-id">P01-01</span
+              ><span class="callout-name">视图标题与「...」更多菜单</span>
+            </div>
+            <p class="callout-desc">
+              未登录时显示 <b>可用模块</b>，右侧账号图标悬浮为
+              <b>CSM 模块：登录 GitLab</b>；点击 <b>...</b> 选择
+              <b>CSM 模块：切换模块源</b> 即可切换平台。
+            </p>
+          </div>
+          <div class="callout-card" data-for="p01-mn-03">
+            <div class="callout-head">
+              <span class="callout-id">P01-03</span
+              ><span class="callout-name">范围切换与目录摘要栏</span>
+            </div>
+            <p class="callout-desc">
+              切到 <b>目录</b> 范围后仅查看当前选定 GitLab
+              实例的模块列表；若实例存在公开项目，未登录也可点击刷新直接浏览公开模块。
+            </p>
+          </div>
+          <div class="callout-card" data-for="p01-mn-06">
+            <div class="callout-head">
+              <span class="callout-id">P01-06</span
+              ><span class="callout-name">在线模块目录区（未登录引导态）</span>
+            </div>
+            <p class="callout-desc">
+              首次切换到尚无缓存的私域 GitLab 实例时展示
+              <b>登录 GitLab</b> 引导卡片，点击
+              <b>连接 GitLab</b> 触发实例确认与 PAT 登录流程。
+            </p>
+          </div>
+        </div>
+        <svg class="anno-svg-layer"></svg>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+     STAGE 3: P01 局部状态图 B（双源卡片平台识别与右键菜单）
+     沿用同一套编号：P01-04 / P01-05 / P01-06
+     ========================================================================= -->
+    <section class="anno-stage w-right-sidebar" id="stage-p01-cards">
+      <div class="stage-header">
+        <div class="stage-title">
+          <code>P01</code>局部状态图 B — 工作区双源卡片归属识别 &amp;
+          在线目录右键菜单
+        </div>
+        <div class="stage-subtitle">
+          沿用 P01-04 / P01-05 / P01-06
+          编号；已管理卡片按自身源仓库区分提示，目录卡片跟随当前 GitLab 源
+        </div>
+      </div>
+      <div class="stage-grid right-only-sidebar">
+        <div class="vsc-frame" data-frame>
+          <div class="csm-webview-body" style="border-radius: 6px">
+            <section class="list">
+              <!-- P01-04: Dual-source Managed Cards -->
+              <div
+                id="p01-cd-04"
+                data-num="04"
+                data-side="right"
+                data-ax="right-inside"
+                data-ay="72"
+                style="display: grid; gap: 8px"
+              >
+                <article class="module-card local-module-card managed">
+                  <div class="module-header">
+                    <div class="module-main">
+                      <div class="title-row">
+                        <span class="module-name"
+                          >Communicable-State-Machine</span
+                        >
+                      </div>
+                      <div class="module-owner">@NEVSTOP-LAB</div>
+                    </div>
+                    <div class="module-header-tools">
+                      <div class="action-toolbar">
+                        <button class="icon-button">
+                          <svg viewBox="0 0 16 16">
+                            <use href="#ic-folder" />
+                          </svg>
+                        </button>
+                        <button class="icon-button">
+                          <svg viewBox="0 0 16 16">
+                            <use href="#ic-readme" />
+                          </svg>
+                        </button>
+                        <button class="icon-button highlight-btn">
+                          <svg viewBox="0 0 16 16">
+                            <use href="#ic-external" />
+                          </svg>
+                        </button>
+                        <button class="icon-button">
+                          <svg viewBox="0 0 16 16">
+                            <use href="#ic-refresh" />
+                          </svg>
+                        </button>
+                        <button class="icon-button">
+                          <svg viewBox="0 0 16 16"><use href="#ic-lock" /></svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      align-items: center;
+                      margin-top: 4px;
+                      padding-right: 26px;
+                    "
+                  >
+                    <span class="card-footer-note"
+                      >路径：csm/Communicable-State-Machine</span
+                    >
+                    <span class="vsc-tooltip">在 GitHub 中打开</span>
+                  </div>
+                </article>
+
+                <article class="module-card local-module-card managed">
+                  <div class="module-header">
+                    <div class="module-main">
+                      <div class="title-row">
+                        <span class="module-name">ni-dmm-driver</span>
+                      </div>
+                      <div class="module-owner">@hw-team/dmm</div>
+                    </div>
+                    <div class="module-header-tools">
+                      <div class="action-toolbar">
+                        <button class="icon-button">
+                          <svg viewBox="0 0 16 16">
+                            <use href="#ic-folder" />
+                          </svg>
+                        </button>
+                        <button class="icon-button">
+                          <svg viewBox="0 0 16 16">
+                            <use href="#ic-readme" />
+                          </svg>
+                        </button>
+                        <button class="icon-button highlight-btn">
+                          <svg viewBox="0 0 16 16">
+                            <use href="#ic-external" />
+                          </svg>
+                        </button>
+                        <button class="icon-button">
+                          <svg viewBox="0 0 16 16">
+                            <use href="#ic-refresh" />
+                          </svg>
+                        </button>
+                        <button class="icon-button">
+                          <svg viewBox="0 0 16 16"><use href="#ic-lock" /></svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      align-items: center;
+                      margin-top: 4px;
+                      padding-right: 26px;
+                    "
+                  >
+                    <span class="card-footer-note"
+                      >路径：csm/HAL/ni-dmm-driver</span
+                    >
+                    <span class="vsc-tooltip">在 GitLab 中打开</span>
+                  </div>
+                </article>
+              </div>
+
+              <!-- P01-05: Unmanaged Card tooltip -->
+              <article
+                class="module-card local-module-card unmanaged"
+                id="p01-cd-05"
+                data-num="05"
+                data-side="right"
+                data-ax="right-inside"
+                data-ay="52"
+              >
+                <div class="module-header">
+                  <div class="module-main">
+                    <div class="title-row">
+                      <span class="module-name">ni-pxi-4071</span>
+                    </div>
+                    <div class="module-owner">csm/DMM/ni-pxi-4071</div>
+                  </div>
+                  <div class="module-header-tools">
+                    <div class="action-toolbar">
+                      <button class="icon-button">
+                        <svg viewBox="0 0 16 16"><use href="#ic-folder" /></svg>
+                      </button>
+                      <button class="icon-button">
+                        <svg viewBox="0 0 16 16"><use href="#ic-link" /></svg>
+                      </button>
+                      <button class="icon-button highlight-btn">
+                        <svg viewBox="0 0 16 16"><use href="#ic-plus" /></svg>
+                      </button>
+                      <button class="icon-button">
+                        <svg viewBox="0 0 16 16">
+                          <use href="#ic-bookmark" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-top: 6px;
+                    padding-right: 26px;
+                  "
+                >
+                  <span class="badge">未管理</span>
+                  <span class="vsc-tooltip">创建 GitLab 仓库</span>
+                </div>
+              </article>
+
+              <!-- P01-06: Catalog Card + Native Right-Click Menu -->
+              <div
+                id="p01-cd-06"
+                data-num="06"
+                data-side="right"
+                data-ax="right-inside"
+                data-ay="44"
+                style="position: relative; padding-bottom: 134px"
+              >
+                <article class="module-card" style="border-color: #0078d4">
+                  <div class="module-header">
+                    <div class="module-main">
+                      <div class="title-row">
+                        <span class="module-name">csm-visa-transport</span>
+                      </div>
+                      <div class="module-owner">@hw-team/bus</div>
+                    </div>
+                    <div class="module-header-tools" style="margin-right: 20px">
+                      <div class="action-toolbar">
+                        <button class="icon-button active">
+                          <svg viewBox="0 0 16 16">
+                            <use href="#ic-star-full" />
+                          </svg>
+                        </button>
+                        <button class="icon-button">
+                          <svg viewBox="0 0 16 16">
+                            <use href="#ic-external" />
+                          </svg>
+                        </button>
+                        <button class="icon-button">
+                          <svg viewBox="0 0 16 16">
+                            <use href="#ic-readme" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="summary">
+                    VISA 串口与 GPIB 通用仪器通信状态机模块
+                  </div>
+                  <div class="meta-row">
+                    <span class="badge lv-version">lv2020</span>
+                    <span class="badge">内部</span>
+                    <span class="badge">分支：main</span>
+                  </div>
+                </article>
+
+                <div
+                  class="vsc-native-menu"
+                  style="top: 68px; left: 86px; min-width: 196px"
+                >
+                  <div class="vsc-menu-item">应用到工作区</div>
+                  <div class="vsc-menu-sep"></div>
+                  <div class="vsc-menu-item highlighted">在 GitLab 中打开</div>
+                  <div class="vsc-menu-item">打开 README</div>
+                  <div class="vsc-menu-sep"></div>
+                  <div class="vsc-menu-item">取消收藏仓库</div>
+                  <div class="vsc-menu-sep"></div>
+                  <div class="vsc-menu-item">选择模块</div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <div></div>
+        <div class="callout-col right">
+          <div class="callout-card" data-for="p01-cd-04">
+            <div class="callout-head">
+              <span class="callout-id">P01-04</span
+              ><span class="callout-name"
+                >工作区已管理模块区（按模块源识别）</span
+              >
+            </div>
+            <p class="callout-desc">
+              即使当前目录切换到 GitLab，原 GitHub 模块仍提示并跳转到
+              <b>在 GitHub 中打开</b>，来自私域的模块提示
+              <b>在 GitLab 中打开</b> 并独立执行更新。
+            </p>
+          </div>
+          <div class="callout-card" data-for="p01-cd-05">
+            <div class="callout-head">
+              <span class="callout-id">P01-05</span
+              ><span class="callout-name"
+                >工作区未管理文件夹区（建仓入口）</span
+              >
+            </div>
+            <p class="callout-desc">
+              当激活源为 GitLab 且已登录时，悬浮与右键菜单显示
+              <b>创建 GitLab 仓库</b>，点击后可将本地文件夹发布到当前选定的
+              GitLab 实例。
+            </p>
+          </div>
+          <div class="callout-card" data-for="p01-cd-06">
+            <div class="callout-head">
+              <span class="callout-id">P01-06</span
+              ><span class="callout-name">在线模块目录区（右键菜单）</span>
+            </div>
+            <p class="callout-desc">
+              右键菜单条目结构与顺序保持不变，外部跳转项随当前目录自动显示为
+              <b>在 GitLab 中打开</b>，点击后在浏览器打开对应 GitLab 项目页。
+            </p>
+          </div>
+        </div>
+        <svg class="anno-svg-layer"></svg>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+     STAGE 4: P02 切换模块源与 GitLab 登录弹层（QuickPick + InputBox）
+     ========================================================================= -->
+    <section class="anno-stage w-right-dialog" id="stage-p02">
+      <div class="stage-header">
+        <div class="stage-title">
+          <code>P02</code>切换模块源与 GitLab 登录弹层（公网 GitLab.com &amp;
+          NAS 私域通用）
+        </div>
+        <div class="stage-subtitle">
+          复用 VS Code 原生顶部弹层交互：选择模块源 → 确认私域地址 → 录入密文
+          PAT
+        </div>
+      </div>
+      <div class="stage-grid right-only-dialog">
+        <div class="vsc-dialog-stack" data-frame>
+          <!-- P02-01 -->
+          <div
+            id="p02-01"
+            data-num="01"
+            data-side="right"
+            data-ax="right-inside"
+            data-ay="56"
+          >
+            <div class="dialog-step-label">
+              步骤 1 · 点击「CSM 模块：切换模块源」弹出列表
+            </div>
+            <div class="vsc-quickinput" style="margin-right: 22px">
+              <div class="vsc-qi-input-wrap">
+                <div class="vsc-qi-input placeholder">
+                  请选择在线模块目录的来源平台
+                </div>
+              </div>
+              <div class="vsc-qi-list">
+                <div class="vsc-qi-item">
+                  <div class="vsc-qi-item-top">
+                    <span class="vsc-qi-item-label">GitHub</span
+                    ><span class="vsc-qi-item-desc"
+                      >https://github.com（默认）</span
+                    >
+                  </div>
+                  <div class="vsc-qi-item-detail">
+                    使用 VS Code 内置 GitHub 登录会话浏览与管理模块
+                  </div>
+                </div>
+                <div class="vsc-qi-item">
+                  <div class="vsc-qi-item-top">
+                    <span class="vsc-qi-item-label">GitLab.com</span
+                    ><span class="vsc-qi-item-desc">https://gitlab.com</span>
+                  </div>
+                  <div class="vsc-qi-item-detail">
+                    连接 GitLab 公网实例浏览公开与有权限的私有模块
+                  </div>
+                </div>
+                <div class="vsc-qi-item selected">
+                  <div class="vsc-qi-item-top">
+                    <span class="vsc-qi-item-label">私域 GitLab 实例...</span
+                    ><span class="vsc-qi-item-desc"
+                      >当前使用 · http://192.168.1.50:8929/gitlab</span
+                    >
+                  </div>
+                  <div class="vsc-qi-item-detail">
+                    连接企业内网或 NAS 自建 GitLab
+                    服务器（支持自定义端口与子路径）
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- P02-02 -->
+          <div
+            id="p02-02"
+            data-num="02"
+            data-side="right"
+            data-ax="right-inside"
+            data-ay="52"
+          >
+            <div class="dialog-step-label">
+              步骤 2 · 选择私域实例时确认服务器根地址
+            </div>
+            <div class="vsc-quickinput" style="margin-right: 22px">
+              <div class="vsc-qi-titlebar">
+                <span>配置私域 GitLab 实例地址 (1/2)</span>
+              </div>
+              <div class="vsc-qi-input-wrap">
+                <div class="vsc-qi-input">
+                  <span>http://192.168.1.50:8929/gitlab</span>
+                </div>
+              </div>
+              <div class="vsc-qi-prompt">
+                请输入 GitLab 实例根地址（支持自定义端口与反向代理子路径，按
+                Enter 继续）。
+              </div>
+            </div>
+          </div>
+
+          <!-- P02-03 -->
+          <div
+            id="p02-03"
+            data-num="03"
+            data-side="right"
+            data-ax="right-inside"
+            data-ay="56"
+          >
+            <div class="dialog-step-label">
+              步骤 3 · 点击「CSM 模块：登录 GitLab」或「连接 GitLab」录入令牌
+            </div>
+            <div class="vsc-quickinput" style="margin-right: 22px">
+              <div class="vsc-qi-titlebar">
+                <span>登录 GitLab — http://192.168.1.50:8929/gitlab</span>
+                <span class="vsc-qi-action-btn">打开令牌创建页 ↗</span>
+              </div>
+              <div class="vsc-qi-input-wrap">
+                <div class="vsc-qi-input">
+                  <span style="letter-spacing: 2px"
+                    >••••••••••••••••••••••••••</span
+                  >
+                </div>
+              </div>
+              <div class="vsc-qi-prompt">
+                请输入 Personal Access Token（密文保存于 VS Code
+                SecretStorage；只读浏览与拉取需 read_api +
+                read_repository，建仓与收藏需 api）。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div></div>
+        <div class="callout-col right">
+          <div class="callout-card" data-for="p02-01">
+            <div class="callout-head">
+              <span class="callout-id">P02-01</span
+              ><span class="callout-name">模块源选择列表</span>
+            </div>
+            <p class="callout-desc">
+              提供 <b>GitHub</b>、<b>GitLab.com</b> 与
+              <b>私域 GitLab 实例...</b>
+              三个选项。选择后自动切换对应实例的本地缓存与认证状态，不改动工作区已装模块。
+            </p>
+          </div>
+          <div class="callout-card" data-for="p02-02">
+            <div class="callout-head">
+              <span class="callout-id">P02-02</span
+              ><span class="callout-name">私域实例地址输入框</span>
+            </div>
+            <p class="callout-desc">
+              预填当前 <b>gitlabBaseUrl</b>，兼容非标端口与子路径（如
+              <b>:8929/gitlab</b>）。提交后自动剥离多余尾斜杠，若为
+              <b>http://</b> 则给出一次性风险确认。
+            </p>
+          </div>
+          <div class="callout-card" data-for="p02-03">
+            <div class="callout-head">
+              <span class="callout-id">P02-03</span
+              ><span class="callout-name"
+                >Personal Access Token 密文输入框</span
+              >
+            </div>
+            <p class="callout-desc">
+              输入过程全程掩码，可点击右上角
+              <b>打开令牌创建页 ↗</b> 快速生成令牌；回车后校验
+              <b>/api/v4/user</b>，成功后侧边栏标题变为
+              <b>已登录为 {account}</b>。
+            </p>
+          </div>
+        </div>
+        <svg class="anno-svg-layer"></svg>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+     STAGE 5: P03 模块引入方式与 GitLab Release 选择弹层
+     ========================================================================= -->
+    <section class="anno-stage w-right-dialog" id="stage-p03">
+      <div class="stage-header">
+        <div class="stage-title">
+          <code>P03</code>模块引入方式与 GitLab Release 附件选择弹层
+        </div>
+        <div class="stage-subtitle">
+          保持「子模块 / 复制 / Release」三选一交互一致，第三项随目标仓库切换为
+          GitLab Release
+        </div>
+      </div>
+      <div class="stage-grid right-only-dialog">
+        <div class="vsc-dialog-stack" data-frame>
+          <!-- P03-01 -->
+          <div
+            id="p03-01"
+            data-num="01"
+            data-side="right"
+            data-ax="right-inside"
+            data-ay="66"
+          >
+            <div class="dialog-step-label">
+              应用或「切换引入方式」时的引入方式选择
+            </div>
+            <div class="vsc-quickinput" style="margin-right: 22px">
+              <div class="vsc-qi-input-wrap">
+                <div class="vsc-qi-input placeholder">
+                  选择应用所选 CSM 模块的方式。
+                </div>
+              </div>
+              <div class="vsc-qi-list">
+                <div class="vsc-qi-item">
+                  <div class="vsc-qi-item-top">
+                    <span class="vsc-qi-item-label">子模块</span
+                    ><span class="vsc-qi-item-desc"
+                      >将每个模块作为 Git 子模块进行跟踪。</span
+                    >
+                  </div>
+                  <div class="vsc-qi-item-detail">
+                    对所选的 1 个模块执行 git submodule add 和 git submodule
+                    update。
+                  </div>
+                </div>
+                <div class="vsc-qi-item">
+                  <div class="vsc-qi-item-top">
+                    <span class="vsc-qi-item-label">复制</span
+                    ><span class="vsc-qi-item-desc"
+                      >复制仓库文件，但不保留 .git 元数据。</span
+                    >
+                  </div>
+                  <div class="vsc-qi-item-detail">
+                    先克隆，再把文件复制到本地模块目录，适用于所选的 1 个模块。
+                  </div>
+                </div>
+                <div class="vsc-qi-item selected">
+                  <div class="vsc-qi-item-top">
+                    <span class="vsc-qi-item-label">GitLab Release</span
+                    ><span class="vsc-qi-item-desc"
+                      >从 GitLab 下载 Release 附件。</span
+                    >
+                  </div>
+                  <div class="vsc-qi-item-detail">
+                    把所选 GitLab Release 的附件下载到本地模块目录。
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- P03-02 -->
+          <div
+            id="p03-02"
+            data-num="02"
+            data-side="right"
+            data-ax="right-inside"
+            data-ay="62"
+          >
+            <div class="dialog-step-label">
+              选择「GitLab Release」后的版本选择列表
+            </div>
+            <div class="vsc-quickinput" style="margin-right: 22px">
+              <div class="vsc-qi-input-wrap">
+                <div class="vsc-qi-input placeholder">
+                  请选择要更新到的 Release
+                </div>
+              </div>
+              <div class="vsc-qi-list">
+                <div class="vsc-qi-item selected">
+                  <div class="vsc-qi-item-top">
+                    <span class="vsc-qi-item-label"
+                      >v1.4.0 稳定版 · v1.4.0 · 3 天前</span
+                    ><span class="vsc-qi-item-desc">v1.4.0</span>
+                  </div>
+                </div>
+                <div class="vsc-qi-item">
+                  <div class="vsc-qi-item-top">
+                    <span class="vsc-qi-item-label"
+                      >v1.3.2 驱动补丁 · v1.3.2 · 2 个月前</span
+                    ><span class="vsc-qi-item-desc">v1.3.2</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div></div>
+        <div class="callout-col right">
+          <div class="callout-card" data-for="p03-01">
+            <div class="callout-head">
+              <span class="callout-id">P03-01</span
+              ><span class="callout-name">引入方式选择器</span>
+            </div>
+            <p class="callout-desc">
+              当目标模块属于 GitLab 时，第三项显示 <b>GitLab Release</b>；选
+              <b>子模块</b> 或
+              <b>复制</b> 则进入与现有完全一致的命名空间及分支/标签/提交选择。
+            </p>
+          </div>
+          <div class="callout-card" data-for="p03-02">
+            <div class="callout-head">
+              <span class="callout-id">P03-02</span
+              ><span class="callout-name">GitLab Release 版本选择器</span>
+            </div>
+            <p class="callout-desc">
+              展示项目 Release 列表（<b>标题 · tag 名 · 相对时间</b
+              >），选定后仅下载发布者挂载的资产包（自动排除源码归档）并解压落盘到本地模块目录。
+            </p>
+          </div>
+        </div>
+        <svg class="anno-svg-layer"></svg>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+     STAGE 6: P04 创建 GitLab 仓库与多级子组发布向导
+     ========================================================================= -->
+    <section class="anno-stage w-right-dialog" id="stage-p04">
+      <div class="stage-header">
+        <div class="stage-title">
+          <code>P04</code>创建 GitLab 仓库与多级子组发布向导
+        </div>
+        <div class="stage-subtitle">
+          支持发布至个人账号或有权限的各级 Group / Subgroup，并适配
+          GitLab「内部」可见性
+        </div>
+      </div>
+      <div class="stage-grid right-only-dialog">
+        <div class="vsc-dialog-stack" data-frame>
+          <!-- P04-01 -->
+          <div
+            id="p04-01"
+            data-num="01"
+            data-side="right"
+            data-ax="right-inside"
+            data-ay="66"
+          >
+            <div class="dialog-step-label">
+              归属选择 · 个人空间或有权限的群组 / 子群组
+            </div>
+            <div class="vsc-quickinput" style="margin-right: 22px">
+              <div class="vsc-qi-input-wrap">
+                <div class="vsc-qi-input placeholder">
+                  请选择创建 GitLab 仓库的归属：个人账号或有权限的群组。
+                </div>
+              </div>
+              <div class="vsc-qi-list">
+                <div class="vsc-qi-item">
+                  <div class="vsc-qi-item-top">
+                    <span class="vsc-qi-item-label">zhangsan</span
+                    ><span class="vsc-qi-item-desc">个人账号</span>
+                  </div>
+                </div>
+                <div class="vsc-qi-item">
+                  <div class="vsc-qi-item-top">
+                    <span class="vsc-qi-item-label">hw-team</span
+                    ><span class="vsc-qi-item-desc">群组</span>
+                  </div>
+                </div>
+                <div class="vsc-qi-item selected">
+                  <div class="vsc-qi-item-top">
+                    <span class="vsc-qi-item-label">hw-team/dmm</span
+                    ><span class="vsc-qi-item-desc">子群组</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- P04-02 -->
+          <div
+            id="p04-02"
+            data-num="02"
+            data-side="right"
+            data-ax="right-inside"
+            data-ay="66"
+          >
+            <div class="dialog-step-label">
+              可见性选择 · 支持 GitLab「私有 / 内部 / 公开」三级模型
+            </div>
+            <div class="vsc-quickinput" style="margin-right: 22px">
+              <div class="vsc-qi-input-wrap">
+                <div class="vsc-qi-input placeholder">
+                  请选择新 GitLab 仓库的可见性。
+                </div>
+              </div>
+              <div class="vsc-qi-list">
+                <div class="vsc-qi-item">
+                  <div class="vsc-qi-item-top">
+                    <span class="vsc-qi-item-label">私有</span
+                    ><span class="vsc-qi-item-desc"
+                      >仅项目或群组成员可访问此仓库。</span
+                    >
+                  </div>
+                </div>
+                <div class="vsc-qi-item selected">
+                  <div class="vsc-qi-item-top">
+                    <span class="vsc-qi-item-label">内部</span
+                    ><span class="vsc-qi-item-desc"
+                      >任何已登录该 GitLab 实例的用户均可查看。</span
+                    >
+                  </div>
+                </div>
+                <div class="vsc-qi-item">
+                  <div class="vsc-qi-item-top">
+                    <span class="vsc-qi-item-label">公开</span
+                    ><span class="vsc-qi-item-desc"
+                      >无需登录，任何人都可查看此仓库。</span
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- P04-03 -->
+          <div
+            id="p04-03"
+            data-num="03"
+            data-side="right"
+            data-ax="right-inside"
+            data-ay="64"
+          >
+            <div class="dialog-step-label">
+              最终确认弹窗 · 建仓并首次推送转受管模块
+            </div>
+            <div class="vsc-modal" style="margin-right: 22px">
+              <div class="vsc-modal-body">
+                <span class="vsc-modal-warn-icon">!</span>
+                <div>
+                  <div class="vsc-modal-text">
+                    要为本地文件夹 csm/DMM/ni-pxi-4071 创建属于 hw-team/dmm
+                    的名为 ni-pxi-4071 的 内部 GitLab
+                    仓库，并发布当前文件夹内容吗？
+                  </div>
+                  <div class="vsc-modal-sub">
+                    Topics：labview-csm, csm-modsets
+                  </div>
+                </div>
+              </div>
+              <div class="vsc-modal-buttons">
+                <span class="vsc-btn-primary">创建仓库</span>
+                <span class="vsc-btn-secondary">取消</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div></div>
+        <div class="callout-col right">
+          <div class="callout-card" data-for="p04-01">
+            <div class="callout-head">
+              <span class="callout-id">P04-01</span
+              ><span class="callout-name">仓库归属命名空间选择器</span>
+            </div>
+            <p class="callout-desc">
+              自动拉取个人命名空间与具备建仓权限的各级 GitLab
+              <b>群组 / 子群组</b>（如
+              <b>hw-team/dmm</b>），选中后继续填写仓库名与描述。
+            </p>
+          </div>
+          <div class="callout-card" data-for="p04-02">
+            <div class="callout-head">
+              <span class="callout-id">P04-02</span
+              ><span class="callout-name">新仓库可见性选择器</span>
+            </div>
+            <p class="callout-desc">
+              除 <b>私有</b> 与 <b>公开</b> 外，支持选择企业内网常用的
+              <b>内部</b> 可见性；随后确认默认携带
+              <b>csm-modsets</b> 的仓库主题。
+            </p>
+          </div>
+          <div class="callout-card" data-for="p04-03">
+            <div class="callout-head">
+              <span class="callout-id">P04-03</span
+              ><span class="callout-name">建仓与首次发布确认弹窗</span>
+            </div>
+            <p class="callout-desc">
+              点击 <b>创建仓库</b> 后通过 GitLab API
+              创建项目，自动完成本地提交与推送，并在 Git 工作区下将其转为受管
+              <b>子模块</b> 写入配置。
+            </p>
+          </div>
+        </div>
+        <svg class="anno-svg-layer"></svg>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+     STAGE 7: P05 VS Code 扩展设置页（CSM 模块新增配置项）
+     ========================================================================= -->
+    <section class="anno-stage w-right-settings" id="stage-p05">
+      <div class="stage-header">
+        <div class="stage-title">
+          <code>P05</code>VS Code 扩展设置页 — CSM 模块新增 GitLab 配置项
+        </div>
+        <div class="stage-subtitle">
+          新增 3
+          项平台与私域连接配置，原有全部设置项的名称、顺序与默认值保持不变
+        </div>
+      </div>
+      <div class="stage-grid right-only-settings">
+        <div class="vsc-settings-frame" data-frame>
+          <div class="vsc-settings-tabbar">
+            <span>设置 — 工作区 / 用户</span>
+          </div>
+          <div class="vsc-settings-search">
+            @ext:NEVSTOP-LAB.csm-vsc-support csmModules
+          </div>
+          <div class="vsc-settings-section-title">CSM 模块</div>
+
+          <!-- P05-01 -->
+          <div
+            class="vsc-setting-item modified"
+            id="p05-01"
+            data-num="01"
+            data-side="right"
+            data-ax="right-inside"
+            data-ay="center"
+            style="padding-right: 34px"
+          >
+            <div class="vsc-setting-title">
+              <span class="cat">Csm Modules:</span> Provider
+            </div>
+            <div class="vsc-setting-desc">
+              选择 CSM 在线模块目录与新建仓库所使用的代码托管平台（默认
+              github；切换后不影响本地已应用模块的自身源地址）。
+            </div>
+            <div class="vsc-setting-select" style="width: 180px">
+              <span>gitlab</span><span>▾</span>
+            </div>
+          </div>
+
+          <!-- P05-02 -->
+          <div
+            class="vsc-setting-item modified"
+            id="p05-02"
+            data-num="02"
+            data-side="right"
+            data-ax="right-inside"
+            data-ay="center"
+            style="padding-right: 34px"
+          >
+            <div class="vsc-setting-title">
+              <span class="cat">Csm Modules:</span> Gitlab Base Url
+            </div>
+            <div class="vsc-setting-desc">
+              当 Provider 设为 gitlab 时使用的实例根地址。默认
+              https://gitlab.com，支持填写含自定义端口或反向代理子路径的私域地址。
+            </div>
+            <div class="vsc-setting-text">
+              <span>http://192.168.1.50:8929/gitlab</span>
+            </div>
+          </div>
+
+          <!-- P05-03 -->
+          <div
+            class="vsc-setting-item"
+            id="p05-03"
+            data-num="03"
+            data-side="right"
+            data-ax="right-inside"
+            data-ay="center"
+            style="padding-right: 34px"
+          >
+            <div class="vsc-setting-title">
+              <span class="cat">Csm Modules:</span> Gitlab Allow Insecure Tls
+            </div>
+            <div class="vsc-setting-checkbox-row">
+              <span class="vsc-checkbox"></span>
+              <div class="vsc-setting-desc" style="margin: 0">
+                允许连接使用自签名 HTTPS 证书的私域 GitLab 实例。仅对 Gitlab
+                Base Url 同源的 API 请求与 Git 操作生效（默认关闭）。
+              </div>
+            </div>
+          </div>
+
+          <!-- P05-04 -->
+          <div
+            class="vsc-setting-item"
+            id="p05-04"
+            data-num="04"
+            data-side="right"
+            data-ax="right-inside"
+            data-ay="center"
+            style="padding-right: 34px"
+          >
+            <div class="vsc-setting-title">
+              <span class="cat">Csm Modules:</span> Default Module Root
+            </div>
+            <div class="vsc-setting-desc">
+              当仓库中尚不存在 csm-modules.yaml 文件时，用于初始化本地 CSM
+              模块管理的默认相对目录。
+            </div>
+            <div class="vsc-setting-text" style="width: 220px">
+              <span>csm</span>
+            </div>
+          </div>
+        </div>
+
+        <div></div>
+        <div class="callout-col right">
+          <div class="callout-card" data-for="p05-01">
+            <div class="callout-head">
+              <span class="callout-id">P05-01</span
+              ><span class="callout-name">模块源选择项（Provider）</span>
+            </div>
+            <p class="callout-desc">
+              提供 <b>github</b>（默认值，老用户升级无感知）与
+              <b>gitlab</b> 枚举选项；与标题栏 <b>...</b> 中的
+              <b>CSM 模块：切换模块源</b> 双向同步。
+            </p>
+          </div>
+          <div class="callout-card" data-for="p05-02">
+            <div class="callout-head">
+              <span class="callout-id">P05-02</span
+              ><span class="callout-name"
+                >GitLab 实例地址项（Gitlab Base Url）</span
+              >
+            </div>
+            <p class="callout-desc">
+              默认 <b>https://gitlab.com</b>，可改为 NAS
+              或企业私域地址（含端口与子路径）；不同实例的模块缓存与
+              <b>SecretStorage</b> 令牌自动隔离。
+            </p>
+          </div>
+          <div class="callout-card" data-for="p05-03">
+            <div class="callout-head">
+              <span class="callout-id">P05-03</span
+              ><span class="callout-name">私域自签名证书开关</span>
+            </div>
+            <p class="callout-desc">
+              默认关闭以保证公网安全；当内网或 NAS 实例使用自签名 HTTPS
+              证书时勾选，仅放行该私域实例的同源请求。
+            </p>
+          </div>
+          <div class="callout-card" data-for="p05-04">
+            <div class="callout-head">
+              <span class="callout-id">P05-04</span
+              ><span class="callout-name">既有模块管理设置区</span>
+            </div>
+            <p class="callout-desc">
+              原有的默认根目录、扫描深度、隐藏主题与归档过滤等全部配置保持原有行为不变，兼容
+              GitLab 模块目录过滤。
+            </p>
+          </div>
+        </div>
+        <svg class="anno-svg-layer"></svg>
+      </div>
+    </section>
+
+    <script>
+      function layoutStage(stage) {
+        const grid = stage.querySelector(".stage-grid");
+        const svg = stage.querySelector(".anno-svg-layer");
+        const frame = stage.querySelector("[data-frame]");
+        if (!grid || !svg || !frame) return;
+
+        svg.innerHTML = "";
+        const gridRect = grid.getBoundingClientRect();
+        const frameRect = frame.getBoundingClientRect();
+
+        const cards = Array.from(stage.querySelectorAll(".callout-card"));
+        const bySide = { left: [], right: [] };
+
+        cards.forEach((card, idx) => {
+          const targetId = card.getAttribute("data-for");
+          const target = targetId ? document.getElementById(targetId) : null;
+          if (!target) return;
+
+          const tRect = target.getBoundingClientRect();
+          const side = target.getAttribute("data-side") || "right";
+          const axMode =
+            target.getAttribute("data-ax") ||
+            (side === "left" ? "left-edge" : "right-inside");
+          const ayMode = target.getAttribute("data-ay") || "center";
+
+          // Extract display number from callout-id (e.g., P01-04 -> 04) or explicit data-num
+          const fullId = (
+            card.querySelector(".callout-id")?.textContent || ""
+          ).trim();
+          const shortNum =
+            target.getAttribute("data-num") ||
+            fullId.split("-")[1] ||
+            String(idx + 1).padStart(2, "0");
+
+          let ax;
+          if (axMode.startsWith("offset-right:")) {
+            ax = frameRect.right - gridRect.left - Number(axMode.split(":")[1]);
+          } else if (axMode === "left-edge") {
+            ax = frameRect.left - gridRect.left + 10;
+          } else if (axMode === "right-pad" || axMode === "right-edge") {
+            ax = frameRect.right - gridRect.left - 11;
+          } else {
+            ax = frameRect.right - gridRect.left - 12;
+          }
+
+          let ay;
+          if (ayMode.startsWith("bottom-offset:")) {
+            ay = tRect.bottom - gridRect.top - Number(ayMode.split(":")[1]);
+          } else if (ayMode === "center") {
+            ay = tRect.top - gridRect.top + tRect.height / 2;
+          } else {
+            ay = tRect.top - gridRect.top + Number(ayMode);
+          }
+
+          const bypassUp = Number(target.getAttribute("data-bypass-up") || "0");
+          bySide[side].push({ card, target, ax, ay, bypassUp, shortNum, side });
+        });
+
+        const minGap = 10;
+        ["left", "right"].forEach((side) => {
+          const list = bySide[side].sort((a, b) => a.ay - b.ay);
+          let cursorY = 0;
+          list.forEach((item) => {
+            const cardH = item.card.offsetHeight;
+            let top = Math.max(cursorY, item.ay - cardH / 2);
+            item.card.style.top = `${Math.round(top)}px`;
+            item.cardTop = top;
+            item.cardH = cardH;
+            item.cy = top + Math.min(Math.max(item.ay - top, 16), cardH - 16);
+            cursorY = top + cardH + minGap;
+          });
+
+          const col = stage.querySelector(`.callout-col.${side}`);
+          if (col && cursorY > 0) {
+            col.style.minHeight = `${Math.ceil(cursorY)}px`;
+          }
+        });
+
+        const updatedGridRect = grid.getBoundingClientRect();
+        svg.setAttribute(
+          "viewBox",
+          `0 0 ${updatedGridRect.width} ${updatedGridRect.height}`,
+        );
+
+        [...bySide.left, ...bySide.right].forEach((item) => {
+          const cardRect = item.card.getBoundingClientRect();
+          const targetX =
+            item.side === "left"
+              ? cardRect.right - updatedGridRect.left
+              : cardRect.left - updatedGridRect.left;
+          const targetY = item.cy;
+          const dotRadius = 9.5;
+          const elbowX =
+            item.side === "left"
+              ? frameRect.left - updatedGridRect.left - 18
+              : frameRect.right - updatedGridRect.left + 18;
+
+          const path = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "path",
+          );
+          let d;
+          if (item.bypassUp > 0) {
+            const routeY = item.ay - item.bypassUp;
+            d = `M ${item.ax} ${item.ay - dotRadius} L ${item.ax} ${routeY} L ${elbowX} ${routeY} L ${elbowX} ${targetY} L ${targetX} ${targetY}`;
+          } else {
+            const lineStartX =
+              item.side === "left" ? item.ax - dotRadius : item.ax + dotRadius;
+            d =
+              Math.abs(targetY - item.ay) < 2
+                ? `M ${lineStartX} ${item.ay} L ${targetX} ${targetY}`
+                : `M ${lineStartX} ${item.ay} L ${elbowX} ${item.ay} L ${elbowX} ${targetY} L ${targetX} ${targetY}`;
+          }
+          path.setAttribute("d", d);
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", "#0f6cbd");
+          path.setAttribute("stroke-width", "1.6");
+          path.setAttribute("stroke-linecap", "round");
+          path.setAttribute("stroke-linejoin", "round");
+          svg.appendChild(path);
+
+          // Small end-dot on callout card edge
+          const endDot = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "circle",
+          );
+          endDot.setAttribute("cx", String(targetX));
+          endDot.setAttribute("cy", String(targetY));
+          endDot.setAttribute("r", "3");
+          endDot.setAttribute("fill", "#0f6cbd");
+          svg.appendChild(endDot);
+
+          // Numbered circle badge inside screenshot whitespace
+          const circle = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "circle",
+          );
+          circle.setAttribute("cx", String(item.ax));
+          circle.setAttribute("cy", String(item.ay));
+          circle.setAttribute("r", String(dotRadius));
+          circle.setAttribute("fill", "#0f6cbd");
+          circle.setAttribute("stroke", "#ffffff");
+          circle.setAttribute("stroke-width", "1.5");
+          svg.appendChild(circle);
+
+          const text = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "text",
+          );
+          text.setAttribute("x", String(item.ax));
+          text.setAttribute("y", String(item.ay + 0.5));
+          text.setAttribute("text-anchor", "middle");
+          text.setAttribute("dominant-baseline", "central");
+          text.setAttribute("fill", "#ffffff");
+          text.setAttribute("font-family", "Consolas, monospace");
+          text.setAttribute("font-size", "10.5");
+          text.setAttribute("font-weight", "700");
+          text.textContent = item.shortNum;
+          svg.appendChild(text);
+        });
+      }
+
+      function layoutAll() {
+        const params = new URLSearchParams(window.location.search);
+        const captureId = params.get("capture");
+        if (captureId) {
+          const nav = document.querySelector(".page-nav");
+          if (nav) nav.style.display = "none";
+          document.body.style.padding = "0";
+          document.body.style.margin = "0";
+          document.body.style.background = "#ffffff";
+          document.querySelectorAll(".anno-stage").forEach((el) => {
+            if (el.id !== captureId) {
+              el.style.display = "none";
+            } else {
+              el.style.margin = "0";
+              el.style.borderRadius = "0";
+            }
+          });
+        }
+        document.querySelectorAll(".anno-stage").forEach((el) => {
+          if (el.style.display !== "none") layoutStage(el);
+        });
+      }
+
+      window.addEventListener("load", () => {
+        layoutAll();
+        setTimeout(layoutAll, 80);
+      });
+      window.addEventListener("resize", layoutAll);
+    </script>
+  </body>
+</html>
