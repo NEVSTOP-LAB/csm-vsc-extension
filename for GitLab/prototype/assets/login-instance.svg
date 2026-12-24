@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="316" viewBox="0 0 800 316" role="img" aria-labelledby="login-instance-title login-instance-desc">
+  <title id="login-instance-title">GitLab 实例选择</title>
+  <desc id="login-instance-desc">UI-03 指向 GitLab.com 和本地自建选项，UI-04 指向本地自建实例的 HTTP 根地址输入。</desc>
+  <style>
+    text { font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 16px; fill: #e4e4e4; }
+    .secondary { fill: #b6b6b6; }
+    .heading { font-size: 18px; font-weight: 600; }
+    .tag { fill: #abd6ff; font-weight: 600; }
+    .region { fill: none; stroke: #91c9ff; stroke-width: 2; }
+    .leader { stroke: #91c9ff; stroke-width: 2; }
+  </style>
+  <rect x="1" y="1" width="798" height="314" rx="8" fill="#141414" stroke="#454545"/>
+  <g>
+    <rect x="20" y="20" width="480" height="132" rx="6" fill="#202020" stroke="#454545"/>
+    <path d="M53 40l-8 8 8 8m-8-8h14" fill="none" stroke="#b6b6b6" stroke-width="2" stroke-linecap="round" aria-hidden="true"/>
+    <text x="72" y="54" class="heading">选择 GitLab 实例</text>
+    <rect x="36" y="68" width="448" height="68" rx="4" class="region"/>
+    <rect x="40" y="72" width="440" height="28" rx="2" fill="#04395e"/>
+    <text x="52" y="92">GitLab.com（HTTPS）</text>
+    <text x="52" y="124">自建 GitLab（本地 HTTP）</text>
+  </g>
+  <g>
+    <rect x="20" y="172" width="480" height="124" rx="6" fill="#202020" stroke="#454545"/>
+    <path d="M53 192l-8 8 8 8m-8-8h14" fill="none" stroke="#b6b6b6" stroke-width="2" stroke-linecap="round" aria-hidden="true"/>
+    <text x="72" y="206" class="heading">自建 GitLab 实例地址</text>
+    <rect x="36" y="216" width="448" height="40" rx="4" fill="#313131" stroke="#91c9ff" stroke-width="2"/>
+    <text x="52" y="242">http://gitlab.local:34387/gitlab/</text>
+    <text x="40" y="280" class="secondary">仅限本地实例，填写根地址</text>
+  </g>
+  <line x1="484" y1="102" x2="528" y2="102" class="leader"/>
+  <line x1="484" y1="236" x2="528" y2="236" class="leader"/>
+  <g>
+    <rect x="528" y="64" width="252" height="76" rx="6" fill="#202020" stroke="#626262"/>
+    <text x="544" y="91" class="tag">UI-03</text>
+    <text x="544" y="117">仅自建实例需要填写地址</text>
+    <rect x="528" y="196" width="252" height="80" rx="6" fill="#202020" stroke="#626262"/>
+    <text x="544" y="223" class="tag">UI-04</text>
+    <text x="544" y="246">地址保留端口和子路径</text>
+    <text x="544" y="266" class="secondary">提交后确认明文风险</text>
+  </g>
+</svg>

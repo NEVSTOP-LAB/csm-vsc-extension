@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="508" viewBox="0 0 880 508" role="img" aria-labelledby="rf02-title rf02-desc">
+  <title id="rf02-title">刷新菜单全部刷新选项与登录态禁用关系</title>
+  <desc id="rf02-desc">UI-02-05 标注新增的刷新全部在线模块目录选项，UI-02-06 标注未登录对应平台时的禁用灰显状态。</desc>
+  <style>    text { font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; fill: #cccccc; font-size: 13px; }
+    .muted { fill: #9d9d9d; }
+    .bright { fill: #e4e4e4; }
+    .xs { font-size: 11px; }
+    .sm { font-size: 12px; }
+    .md { font-size: 13px; }
+    .lg { font-size: 15px; }
+    .bold { font-weight: 600; }
+    .sec-hdr { font-size: 12px; font-weight: 700; fill: #9d9d9d; letter-spacing: 0.04em; }
+    .card { fill: #202020; stroke: #2b2b2b; stroke-width: 1; }
+    .card-hover { fill: #26292a; stroke: #3c3c3c; stroke-width: 1; }
+    .pill { fill: transparent; stroke: #3c3c3c; stroke-width: 1; }
+    .pill-active { fill: #202020; stroke: #0078d4; stroke-width: 1.4; }
+    .badge { fill: transparent; stroke: #3c3c3c; stroke-width: 1; }
+    .badge-lv { fill: transparent; stroke: #0078d4; stroke-width: 1; }
+    .badge-priv { fill: transparent; stroke: #b89500; stroke-width: 1; }
+    .badge-app { fill: transparent; stroke: rgba(46,160,67,0.45); stroke-width: 1; }
+    .badge-sub { fill: transparent; stroke: rgba(188,63,188,0.5); stroke-width: 1; }
+    .badge-ver { fill: transparent; stroke: #3794ff; stroke-width: 1; }
+    .region { fill: rgba(55,148,255,0.04); stroke: #3794ff; stroke-width: 1.75; }
+    .leader { fill: none; stroke: #3794ff; stroke-width: 1.75; }
+    .callout-box { fill: #1e2227; stroke: #3d4b5c; stroke-width: 1.2; }
+    .callout-id { fill: #0d3a5c; stroke: #3794ff; stroke-width: 1; }
+    .callout-tag { fill: #8cc8ff; font-size: 12px; font-weight: 700; }
+    .callout-title { fill: #e8eaed; font-size: 13px; font-weight: 600; }
+    .callout-desc { fill: #b0b8c2; font-size: 12px; }</style>
+  <defs>
+    <filter id="rf02-gh-dark" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="-0.9 0 0 0 0.92  0 -0.9 0 0 0.92  0 0 -0.9 0 0.92  0 0 0 1 0"/>
+    </filter>
+    <g id="rf02-icon-gh">
+      <image width="15" height="15" filter="url(#rf02-gh-dark)" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAHYAAAB2AH6XKZyAAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAABUlJREFUeJztm3toVmUcxz87bWVzN0vbbFJtbXPLQpMSJGuSMwmhwCDBIuhC0oUWCHaDkgrsZlHtn7KI0oSKRNLsolHZTSIGFqPrMK1siWXDrbF2efvj9755djyX53du74H6wu+Pl/d3+z7veZ7zPL/n98J/HCUpxZkENAMteanJS0X++wHgT+Aw8D3wXV6Gk04sqQE4DrgIWAQsBOYBZUoffwOfAx8A7wG7gPHYMkwIZwOPAb8AuZjlZ+BRYFZqbBRYAGxFfqG4ibvJx0BHKswC0AbsJB3SbvIu0Jo4SxecCDyCzNNikS/IMPAQstCmglZgT4KEwkoPcE6CvAG4GhgsMlE/GQBWJEW+k/QWuSgyDqyJk3gJ8GQGiGnlibgGYG0GyISVB6KSX5UBElGlMyz5i4HRDBCIKmPAYi+SXmeBeqAbOMVngHLADXkfM4FLgNk++nEhB+xGNmC9QC3wcIBNHzAX+NU0yA6CR/YzF7s5wIvAiIG9VoaAp5BTpR0WcMDA/i1T8isME3rQx0cL8KaLzU/AJ8A2YEOeUBfwMrAd+BT5tZx2G5Gn0gubDHO+Moh8jUcCbrI8yBmwDLgXWArUGegXMAO4HLgfs0PPXYY5HwCq/BzdZ+goB1yqIJQ0bsU873u8nFQBfygcLUyCSUhci3neh4DKgqFlc7ISmKII6veGSBvTFLonAzcWPtgH4Hpl0CxVZtqU+sdwnY/+tbQrfL6x41v0+c+zO3haaTyKFDyzguXoB2DCYekbpfGaZPmEwjPoOPQUDOuVhgexraIZQh36Yk29BbQrAz0OHIkn51jRBzyvtLnQAs5SGm1W6qeJLUr9NgtdWXkvcmWVVXyE1AVN0WZx7OnKD726fFLHCLBfod9sAScpDPp0+RQFmhynWBy9oTXBX8pkioFBhW6VdgDKlckUA5MVupUWUjMzRbUymWKgRqE7aqF7rE9XJlMMNCh0By2gX2HQhL7RIU3UojvS91voXhvlpFP5DYsLlPr7LOBHpdFSpX6a0Jbp9lnAV0qjq5hYSMkKypEirAZfgtT2tGfpK+LIOGZ0ouexAGQfMKw07CVbe4JapNip4TCEdLoAZjdBTnkhcVpmKAXeRp//druTMI9PDunNSavZ0g2lwEsueZnILXZHdYRveNqM7tYnLjQC74fIN4dM+alOh1tCOssh828ltjmVIKqBO4jWq/Sqm+NFHsobkcuERuAmpCji5fh3YB2yuh4fI+kKYAmwHil4hCVeEM8N024X5YMOg8nA6wZBBpAe3y5k4EoVhCuB1cBzyDV8nNftH/oFXuJhNArcadMrQ9cheruCfAHrYiRtl/agwFt9jG+z6U0HfjMI2EO4nWMF5lf1kea+E014z7MR4Fyb7mKC3x6r1NSPoktBLkj6gdNMA9/s42ibQ7cd7xaVMeA8DWMHlvnkoZXrNIFLgDd8nM136E8CrgGeRR6z9cjCN10T1AXn++QQ+6PvRDXwtYfDd0hnB9joEV8je9DVCSegGe+FaHVYpwqc4RHbVPYTQxlvNt6tM2tJtk+/wSOuifQh/YuxYA7SZOgW6AfgbuSK7QSbTRnSuRGleHKmR8wg2UuM5O3JmHRiHEbOBmP5z1GekCaDeE7pBk6NENMXlcBryoSiFE5alLE2RIxnhBLkLH3EMCnNzZMTMw1jHEL+zZIqGnBvh3WKb2dmAFoDfI8jp9Vi1CP+RQfwBd5Jaq6qnGjz8bsD2ShlBh1IR3Zh8csh0yTKTdI0Jh6Fh5DG6rmRMrUhid3cDOTuoBFZMHdG9HcZchnTDbyC/Mn6f8SFfwBeJUUwW5QKrgAAAABJRU5ErkJggg=="/>
+    </g>
+    <g id="rf02-icon-gl">
+      <image width="15" height="15" href="data:image/png;base64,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"/>
+    </g>
+    <g id="rf02-ic-search">
+      <path d="M10.02 10.73C9.07 11.52 7.84 12 6.5 12C3.46 12 1 9.54 1 6.5C1 3.46 3.46 1 6.5 1C9.54 1 12 3.46 12 6.5C12 7.84 11.52 9.07 10.73 10.02L13.85 13.15C14.05 13.34 14.05 13.66 13.85 13.85C13.66 14.05 13.34 14.05 13.15 13.85L10.02 10.73ZM11 6.5C11 4.01 8.99 2 6.5 2C4.01 2 2 4.01 2 6.5C2 8.99 4.01 11 6.5 11C8.99 11 11 8.99 11 6.5Z"/>
+    </g>
+    <g id="rf02-ic-filter">
+      <path d="M9.5 14H6.5C6.22 14 6 13.78 6 13.5V9.33C6 8.93 5.84 8.55 5.56 8.27L1.56 4.27C1.21 3.91 1 3.42 1 2.91C1 1.86 1.86 1 2.91 1H13.09C14.14 1 15 1.86 15 2.91C15 3.42 14.8 3.91 14.44 4.27L10.44 8.27C10.16 8.55 10 8.93 10 9.33V13.5C10 13.78 9.78 14 9.5 14ZM7 13H9V9.33C9 8.66 9.26 8.03 9.73 7.56L13.73 3.56C13.9 3.39 14 3.16 14 2.92C14 2.41 13.59 2 13.09 2H2.91C2.41 2 2 2.41 2 2.92C2 3.16 2.1 3.39 2.27 3.56L6.27 7.56C6.74 8.03 7 8.66 7 9.33V13Z"/>
+    </g>
+    <g id="rf02-ic-ext">
+      <path d="M15 9.5V12.5C15 13.88 13.88 15 12.5 15H3.5C2.12 15 1 13.88 1 12.5V3.5C1 2.12 2.12 1 3.5 1H6.5C6.78 1 7 1.22 7 1.5C7 1.78 6.78 2 6.5 2H3.5C2.67 2 2 2.67 2 3.5V12.5C2 13.33 2.67 14 3.5 14H12.5C13.33 14 14 13.33 14 12.5V9.5C14 9.22 14.22 9 14.5 9C14.78 9 15 9.22 15 9.5ZM14.5 1H9.5C9.22 1 9 1.22 9 1.5C9 1.78 9.22 2 9.5 2H13.29L9.15 6.15C8.95 6.34 8.95 6.66 9.15 6.85C9.34 7.05 9.66 7.05 9.86 6.85L14 2.71V6.5C14 6.78 14.23 7 14.5 7C14.78 7 15 6.78 15 6.5V1.5C15 1.22 14.78 1 14.5 1Z"/>
+    </g>
+    <g id="rf02-ic-readme">
+      <path d="M2.5 2C1.67 2 1 2.67 1 3.5V12.5C1 13.33 1.67 14 2.5 14H6C6.82 14 7.54 13.61 8 13C8.46 13.61 9.18 14 10 14H13.5C14.33 14 15 13.33 15 12.5V3.5C15 2.67 14.33 2 13.5 2H10C9.18 2 8.46 2.39 8 3C7.54 2.39 6.82 2 6 2H2.5ZM7.5 4.5V11.5C7.5 12.33 6.83 13 6 13H2.5C2.22 13 2 12.78 2 12.5V3.5C2 3.22 2.22 3 2.5 3H6C6.83 3 7.5 3.67 7.5 4.5ZM8.5 11.5V4.5C8.5 3.67 9.17 3 10 3H13.5C13.78 3 14 3.22 14 3.5V12.5C14 12.78 13.78 13 13.5 13H10C9.17 13 8.5 12.33 8.5 11.5Z"/>
+    </g>
+    <g id="rf02-ic-star-fill">
+      <path d="M15.02 7.25L12.2 10L12.87 13.88C12.92 14.17 12.84 14.44 12.66 14.65C12.48 14.87 12.21 15 11.93 15C11.78 15 11.63 14.96 11.49 14.89L8 13.06L4.52 14.89C4.13 15.09 3.62 14.99 3.34 14.66C3.16 14.44 3.09 14.17 3.13 13.88L3.8 10L0.98 7.26C0.71 7 0.62 6.63 0.74 6.28C0.85 5.92 1.14 5.68 1.51 5.63L5.4 5.06L7.15 1.53C7.47 0.87 8.53 0.87 8.86 1.53L10.6 5.06L14.49 5.63C14.86 5.68 15.15 5.92 15.26 6.28C15.38 6.63 15.29 7 15.02 7.25Z"/>
+    </g>
+    <g id="rf02-ic-star">
+      <path d="M11.93 15C11.77 15 11.63 14.96 11.48 14.89L8 13.06L4.52 14.89C4.13 15.09 3.62 14.99 3.34 14.66C3.16 14.44 3.08 14.16 3.13 13.88L3.8 10L0.98 7.25C0.71 7 0.62 6.63 0.74 6.28C0.85 5.92 1.14 5.68 1.51 5.63L5.4 5.06L7.14 1.53C7.47 0.86 8.53 0.86 8.86 1.53L10.6 5.06L14.49 5.63C14.86 5.68 15.15 5.92 15.26 6.27C15.38 6.63 15.29 7 15.02 7.25L12.2 10L12.87 13.88C12.92 14.16 12.84 14.44 12.66 14.65C12.48 14.87 12.2 15 11.93 15ZM7.96 1.97L6.07 5.97L1.65 6.62L4.87 9.65L4.12 14.05L8 11.93L11.89 13.97L11.13 9.65L14.32 6.54L9.93 5.97L7.96 1.97Z"/>
+    </g>
+    <g id="rf02-ic-folder">
+      <path d="M2 4.5V9.1L2.92 7.5C3.46 6.57 4.45 6 5.52 6H11.91C11.71 5.42 11.15 5 10.5 5H7C6.87 5 6.74 4.95 6.65 4.85L4.94 3.15C4.85 3.05 4.72 3 4.59 3H3.5C2.67 3 2 3.67 2 4.5ZM7.07 14H3.5C2.12 14 1 12.88 1 11.5V4.5C1 3.12 2.12 2 3.5 2H4.59C4.98 2 5.37 2.16 5.65 2.44L7.21 4H10.5C11.72 4 12.74 4.88 12.96 6.04C14.61 6.34 15.54 8.22 14.66 9.75L13.08 12.5C12.54 13.42 11.55 14 10.48 14H7.07ZM5.52 7C4.81 7 4.15 7.38 3.79 8L2.2 10.75C1.63 11.75 2.35 13 3.5 13H10.48C11.19 13 11.85 12.61 12.21 12L13.8 9.25C14.37 8.25 13.65 7 12.5 7H5.52Z"/>
+    </g>
+    <g id="rf02-ic-update">
+      <path d="M14 3.5V6.5C14 6.78 13.78 7 13.5 7H10.5C10.22 7 10 6.78 10 6.5C10 6.22 10.22 6 10.5 6H12.58C11.78 4.17 10.01 3 8 3C5.78 3 3.8 4.5 3.19 6.64C3.11 6.9 2.84 7.05 2.57 6.98C2.3 6.9 2.15 6.63 2.23 6.36C2.96 3.79 5.33 2 8 2C10.05 2 11.91 3.02 13 4.69V3.5C13 3.22 13.22 3 13.5 3C13.78 3 14 3.22 14 3.5ZM13.42 9.02C13.69 9.1 13.84 9.38 13.76 9.65C13.03 12.22 10.66 14.01 7.99 14.01C5.94 14.01 4.08 12.98 2.99 11.32V12.51C2.99 12.79 2.77 13.01 2.49 13.01C2.21 13.01 1.99 12.79 1.99 12.51V9.51C1.99 9.23 2.21 9.01 2.49 9.01H5.49C5.77 9.01 5.99 9.23 5.99 9.51C5.99 9.79 5.77 10.01 5.49 10.01H3.41C4.21 11.84 5.98 13.01 7.99 13.01C10.22 13.01 12.19 11.51 12.8 9.37C12.88 9.1 13.16 8.95 13.42 9.02Z"/>
+    </g>
+    <g id="rf02-ic-lock">
+      <path d="M8 9C8.55 9 9 9.45 9 10C9 10.55 8.55 11 8 11C7.45 11 7 10.55 7 10C7 9.45 7.45 9 8 9Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M8 1C9.65 1 11 2.35 11 4V6H12C13.1 6 14 6.9 14 8V13C14 14.1 13.1 15 12 15H4C2.9 15 2 14.1 2 13V8C2 6.9 2.9 6 4 6H5V4C5 2.35 6.35 1 8 1ZM4 7C3.45 7 3 7.45 3 8V13C3 13.55 3.45 14 4 14H12C12.55 14 13 13.55 13 13V8C13 7.45 12.55 7 12 7H4ZM8 2C6.9 2 6 2.9 6 4V6H10V4C10 2.9 9.1 2 8 2Z"/>
+    </g>
+  </defs>
+  <rect x="1" y="1" width="878" height="506" rx="8" fill="#121417" stroke="#383c42"/>
+
+  <!-- Case A: Both Signed In -->
+  <rect x="20" y="18" width="526" height="224" rx="6" fill="#202020" stroke="#454545"/>
+  <text x="34" y="41" class="xs muted bold">场景 A：GitHub 与 GitLab 均已登录</text>
+  <rect x="32" y="48" width="502" height="26" rx="4" fill="#313131" stroke="#0078d4"/>
+  <text x="42" y="65" class="sm muted">请选择要刷新的内容</text>
+
+  <rect x="32" y="80" width="502" height="40" rx="4" fill="#04395e" stroke="#3794ff" stroke-width="1.75"/>
+  <text x="44" y="97" class="md bold" fill="#ffffff">刷新全部在线模块目录</text>
+  <text x="44" y="113" class="xs" fill="#cfe8ff">同时拉取已登录源（GitHub + GitLab）的最新模块列表并更新缓存</text>
+
+  <text x="44" y="137" class="md bright">刷新 GitHub 模块目录</text>
+  <text x="44" y="152" class="xs muted">已登录 @zhangsan · 从 GitHub 拉取最新模块列表</text>
+
+  <text x="44" y="175" class="md bright">刷新 GitLab 模块目录</text>
+  <text x="44" y="190" class="xs muted">已登录 @lab-user · 从 http://dx4600-dfb2.local:34387 拉取模块列表</text>
+
+  <line x1="36" y1="199" x2="530" y2="199" stroke="#333333"/>
+  <text x="44" y="218" class="sm muted">重新搜索本地模块  /  根据本地 submodule 更新配置文件（本地操作常驻可用）</text>
+
+  <!-- Case B: GitHub Logged Out, GitLab Signed In -->
+  <rect x="20" y="258" width="526" height="232" rx="6" fill="#202020" stroke="#454545"/>
+  <text x="34" y="281" class="xs muted bold">场景 B：仅登录 GitLab，未登录 GitHub（双平台均未登录时前 3 项均禁用）</text>
+
+  <text x="44" y="306" class="md bright">刷新全部在线模块目录</text>
+  <text x="44" y="321" class="xs muted">刷新当前已登录的在线源（仅 GitLab）</text>
+
+  <rect x="32" y="330" width="502" height="44" rx="4" class="region"/>
+  <g opacity="0.52">
+    <g transform="translate(44,336)" fill="#e4e4e4"><use href="#rf02-ic-lock"/></g>
+    <text x="64" y="349" class="md bright">刷新 GitHub 模块目录（未登录）</text>
+    <text x="44" y="365" class="xs muted">需先登录 GitHub；点选此项不发起请求，提示打开「管理登录」</text>
+  </g>
+
+  <text x="44" y="393" class="md bright">刷新 GitLab 模块目录</text>
+  <text x="44" y="408" class="xs muted">已登录 @lab-user · 从 http://dx4600-dfb2.local:34387 拉取模块列表</text>
+
+  <line x1="36" y1="418" x2="530" y2="418" stroke="#333333"/>
+  <text x="44" y="438" class="md bright">重新搜索本地模块</text>
+  <text x="44" y="453" class="xs muted">重新扫描本地模块目录，不受在线登录状态影响</text>
+  <text x="44" y="476" class="md bright">根据本地 submodule 更新配置文件</text>
+
+  <!-- Leaders -->
+  <path d="M534 100 H580" class="leader"/>
+  <circle cx="534" cy="100" r="3" fill="#3794ff"/>
+  <path d="M534 352 H580" class="leader"/>
+  <circle cx="534" cy="352" r="3" fill="#3794ff"/>
+
+  <g>
+    <rect x="580" y="50" width="280" height="116" rx="6" class="callout-box"/>
+    <rect x="592" y="62" width="74" height="22" rx="4" class="callout-id"/>
+    <text x="629" y="77" text-anchor="middle" class="callout-tag">UI-02-05</text>
+    <text x="674" y="78" class="callout-title">新增全部刷新选项</text>
+    <text x="594" y="106" class="callout-desc">置顶提供「刷新全部在线模块目录」；</text>
+    <text x="594" y="125" class="callout-desc">至少登录任一源时可用（只刷新已登录源），</text>
+    <text x="594" y="144" class="callout-desc">双平台均未登录时同步置灰禁用。</text>
+  </g>
+  <g>
+    <rect x="580" y="296" width="280" height="116" rx="6" class="callout-box"/>
+    <rect x="592" y="308" width="74" height="22" rx="4" class="callout-id"/>
+    <text x="629" y="323" text-anchor="middle" class="callout-tag">UI-02-06</text>
+    <text x="674" y="324" class="callout-title">禁用关系对齐登录态</text>
+    <text x="594" y="352" class="callout-desc">单平台刷新严格跟随各自登录状态；</text>
+    <text x="594" y="371" class="callout-desc">未登录项灰显加锁，点击引导去「管理登录」，</text>
+    <text x="594" y="390" class="callout-desc">两项纯本地操作始终保持可用。</text>
+  </g>
+</svg>

@@ -781,7 +781,8 @@ suite('Module Manager Tests', () => {
 		assert.strictEqual(rendered?.viewId, 'csmModules.view');
 		assert.ok(rendered?.html.includes('data-action="setScope" data-scope="all"'));
 		assert.ok(rendered?.html.includes('data-action="setScope" data-scope="workspace"'));
-		assert.ok(rendered?.html.includes('data-action="setScope" data-scope="catalog"'));
+		assert.ok(rendered?.html.includes('data-action="setScope" data-scope="github"'));
+		assert.ok(rendered?.html.includes('data-action="setScope" data-scope="gitlab"'));
 		assert.ok(rendered?.html.includes('<span class="section-title">Workspace</span>'));
 		assert.ok(rendered?.html.includes('<span class="section-title">Catalog</span>'));
 		assert.ok(rendered?.html.includes('csm/'));
@@ -798,10 +799,10 @@ suite('Module Manager Tests', () => {
 		assert.ok(workspaceRender?.html.includes('module-local'));
 		assert.ok(!workspaceRender?.html.includes('module-remote'));
 
-		resolved?.fireMessage({ type: 'setScope', scope: 'catalog' });
+		resolved?.fireMessage({ type: 'setScope', scope: 'github' });
 		const catalogRender = mocked.__getLastWebviewView();
-		assert.ok(catalogRender?.html.includes('data-action="setScope" data-scope="catalog"'));
-		assert.match(catalogRender?.html ?? '', /class="[^"]*\btoolbar-button\b[^"]*\bactive\b[^"]*"[^>]*data-action="setScope"[^>]*data-scope="catalog"/);
+		assert.ok(catalogRender?.html.includes('data-action="setScope" data-scope="github"'));
+		assert.match(catalogRender?.html ?? '', /class="[^"]*\btoolbar-button\b[^"]*\bactive\b[^"]*"[^>]*data-action="setScope"[^>]*data-scope="github"/);
 		assert.ok(catalogRender?.html.includes('module-remote'));
 		assert.ok(!catalogRender?.html.includes('module-local'));
 		disposable.dispose();
@@ -2970,5 +2971,82 @@ suite('Module Manager Tests', () => {
 		} finally {
 			await removeWritableTree(tempRoot);
 		}
+	});
+
+	test('ModuleSidebarViewProvider updates view title across GitHub/GitLab sign-in states and tags managed GitLab cards', async () => {
+		const provider = new ModuleSidebarViewProvider({
+			onLogin: () => undefined,
+			onRefresh: () => undefined,
+			onInitializeWorkspace: () => undefined,
+			onToggleStar: () => undefined,
+			onOpenReadme: () => undefined,
+			onPreviewReadme: async () => '',
+			onApplySelection: () => undefined,
+			onRemoveModule: () => undefined,
+			onUpdateModule: () => undefined,
+			onSelectionChange: () => undefined,
+			onSortChange: () => undefined,
+		});
+
+		const disposable = vscode.window.registerWebviewViewProvider('csmModules.view', provider);
+		mocked.__resolveWebviewView('csmModules.view');
+
+		provider.setAuthenticated(false);
+		provider.setGitLabContext({ signedIn: true, accountLabel: 'Kiven', baseUrl: 'http://dx4600-dfb2.local:34387' });
+		assert.strictEqual(mocked.__getLastWebviewView()?.title, 'Signed in to GitLab (@Kiven)');
+
+		provider.setAuthenticated(true, 'KivenJia');
+		assert.strictEqual(mocked.__getLastWebviewView()?.title, 'Signed in: KivenJia · GitLab @Kiven');
+
+		provider.setWorkspaceContext({
+			workspaceLabel: 'repo',
+			moduleRoot: 'csm',
+			appliedModuleKeys: ['gitlab:http://dx4600-dfb2.local:34387:adgccs/csm-modsets-daqmx'],
+			managedModules: [{
+				id: 'adgccs/csm-modsets-daqmx',
+				kind: 'managed',
+				moduleKey: 'gitlab:http://dx4600-dfb2.local:34387:adgccs/csm-modsets-daqmx',
+				owner: 'adgccs',
+				name: 'csm-modsets-daqmx',
+				path: 'csm/csm-modsets-daqmx',
+				source: 'http://dx4600-dfb2.local:34387/adgccs/csm-modsets-daqmx',
+				method: 'copy',
+				branch: 'main',
+				ref: '52edeff2675e97434894b9a23934a28811ee68a7',
+				repoUrl: 'http://dx4600-dfb2.local:34387/adgccs/csm-modsets-daqmx',
+				description: 'DAQmx module',
+				visibility: 'private',
+				topics: ['csm-modsets'],
+				moduleEntry: {
+					id: 101,
+					owner: 'adgccs',
+					name: 'csm-modsets-daqmx',
+					description: 'DAQmx module',
+					topics: ['csm-modsets'],
+					visibility: 'private',
+					provider: 'gitlab',
+					providerBaseUrl: 'http://dx4600-dfb2.local:34387',
+					defaultBranch: 'main',
+					repoUrl: 'http://dx4600-dfb2.local:34387/adgccs/csm-modsets-daqmx',
+				},
+				stale: false,
+			}],
+			unmanagedFolders: [],
+		});
+		const html = mocked.__getLastWebviewView()?.html ?? '';
+		assert.ok(html.includes('&quot;moduleProvider&quot;:&quot;gitlab&quot;'), '已管理自建 GitLab 卡片应携带 moduleProvider=gitlab 上下文');
+		assert.ok(html.includes('title="Open on GitLab"'), '已管理自建 GitLab 卡片外部链接应显示 Open on GitLab');
+
+		provider.setGitLabContext({ signedIn: false });
+		assert.strictEqual(mocked.__getLastWebviewView()?.title, 'Signed in as KivenJia');
+		disposable.dispose();
+
+		// 校验 package.nls.json 与 package.nls.zh-cn.json 键集合一致且包含右键菜单双源条目
+		const repoRootDir = path.resolve(__dirname, '..', '..');
+		const nlsEn = JSON.parse(await fs.readFile(path.join(repoRootDir, 'package.nls.json'), 'utf8')) as Record<string, string>;
+		const nlsZh = JSON.parse(await fs.readFile(path.join(repoRootDir, 'package.nls.zh-cn.json'), 'utf8')) as Record<string, string>;
+		assert.deepStrictEqual(Object.keys(nlsEn).sort(), Object.keys(nlsZh).sort());
+		assert.strictEqual(nlsEn['commands.contextOpenGitLabRepository.title'], 'Open on GitLab');
+		assert.strictEqual(nlsZh['commands.contextOpenGitLabRepository.title'], '在 GitLab 中打开');
 	});
 });

@@ -8,6 +8,8 @@
 
 ### 新增
 
+- **GitLab 模块管理全链路对齐（登录、目录、版本标签、引入、更新、收藏与建仓发布）**：通过模块视图「管理登录」使用 PAT 登录 GitLab.com 或本地 HTTP 自建实例（切窗复制地址或令牌时保留输入框草稿），可与 GitHub 同时在线、分别退出；支持拉取带 `csm-modsets` 主题的 GitLab 模块目录、后台自动探测远程仓库 LabVIEW 版本标签（`DEV ENVIRONMENT*` / `.lvproj` / `.lvlib`）、内置预览 README（含私有仓库相对路径图片缓存）、`全部 / 工作区 / GitHub / GitLab` 范围切换、全部在线源刷新（与登录态联动禁用）、卡片标题左侧双源图标区分，以及 GitLab 模块的收藏切换、多选/单选引入（`submodule` / `copy` / `GitLab Release`）、分支/标签/提交版本更新、三种引入方式互转、远端新提交检测、本地未管理文件夹关联在线仓库，以及本地未管理文件夹 / `local` 模块一键创建 GitLab 个人或多级群组仓库（支持 `私有 / 内部 / 公开` 三态可见性）并初始推送接管。
+
 - **版本徽章悬浮提示**（issue #93）：本地管理卡片版本徽章（tag / release / branch / commit 全部版本来源）hover 时展示 commit 信息（`短SHA · 提交信息 · 相对日期`，第一行标注版本来源，数据来自本地缓存），缓存缺失时提示暂无信息；同时版本徽章文字精简——commit / branch 徽章不再展示提交信息（保留 短SHA · 相对日期 / 分支名 · 短SHA · 相对日期），完整提交信息由 hover 提供
 - **徽章悬浮解释**（issue #92）：managed / locked / 引入方式 / private / stale / 远端有新提交 / Applied / LabVIEW 版本等全部徽章增加 tooltip 解释含义
 - **固定版本子模块一致性恢复**（issue #96）：插件启动与刷新时校验 commit / tag / release 版本来源的 submodule 实际 HEAD 与配置 `ref` 是否一致，不一致时合并弹窗（modal，列出全部模块与 `当前SHA → 配置SHA`）给出**三个选项**：「跟随本地配置文件」（保持固定版本，先临时解锁，fetch 后 checkout 到配置记录的提交（可能联网），恢复后重新锁定）、「跟随 git submodule 版本」（保留本地 HEAD，切换为 branch 跟踪语义并更新配置记录，之后不再提示）、「取消」；弹窗通过本地只读分析（`git merge-base --is-ancestor`）为每个模块标注推荐——配置 commit 是本地 HEAD 的祖先（疑似本地 git 操作更新）推荐跟随 submodule，否则推荐跟随配置文件；取消后本会话不再重复弹窗，但**手动配置变更操作（apply / update / remove / lock / switch 等）后的刷新会重新检查**（用户在场可即时决策，本次检查忽略会话跳过集合）；检查 → 弹窗 → 执行全程有并发锁，启动 / git watcher / 手动刷新重叠时只弹一次；branch 版本来源仍跟随本地 HEAD（issue #90 反向同步），copy / release 附件方式无 git HEAD 概念不校验

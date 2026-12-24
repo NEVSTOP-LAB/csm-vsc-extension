@@ -1,7 +1,7 @@
 import * as crypto from 'crypto';
-import { ModuleListScope, ModuleSortDirection, ModuleSortField, ModuleSortState } from './types';
+import { ModuleListScope, ModuleProviderKind, ModuleSortDirection, ModuleSortField, ModuleSortState } from './types';
 import { formatRelativeDate, getApplyMethodLabel, getHtmlLang, getVisibilityLabel, t } from '../i18n';
-import { truncate } from './utils';
+import { getModuleKey, inferProviderFromSourceUrl, truncate } from './utils';
 import { ViewState } from './moduleTreeTypes';
 import { sortModules } from './sort';
 import { getVisibleModuleTopics } from './topics';
@@ -9,6 +9,7 @@ import { CsmModuleEntry, LocalManagedModuleEntry, LocalUnmanagedFolderEntry, Mod
 
 export interface LocalWorkspaceRenderState {
 	signedIn: boolean;
+	gitlabSignedIn?: boolean;
 	canInitializeWorkspace: boolean;
 	managedModules: LocalManagedModuleEntry[];
 	unmanagedFolders: LocalUnmanagedFolderEntry[];
@@ -17,6 +18,11 @@ export interface LocalWorkspaceRenderState {
 	gitAvailable: boolean;
 	/** 工作区根目录检测到的 LabVIEW 版本显示名 */
 	workspaceLabviewVersion?: string;
+	gitlabBaseUrl?: string;
+	providerIconUris?: {
+		github: string;
+		gitlab: string;
+	};
 }
 
 export interface ModuleSidebarRenderState extends LocalWorkspaceRenderState {
@@ -27,6 +33,9 @@ export interface ModuleSidebarRenderState extends LocalWorkspaceRenderState {
 	state: ViewState;
 	message: string;
 	signedInAccountLabel?: string;
+	gitlabSignedIn?: boolean;
+	gitlabBaseUrl?: string;
+	gitlabLastRefreshAt?: string;
 	selectedModuleKeys: ReadonlySet<string>;
 	appliedModuleKeys: ReadonlySet<string>;
 	introTipVisible: boolean;
@@ -89,7 +98,7 @@ type ToolbarVisibilityFormatters = {
 };
 
 function scopeIncludesWorkspace(scope: ModuleListScope): boolean {
-	return scope !== 'catalog';
+	return scope === 'all' || scope === 'workspace';
 }
 
 function scopeIncludesCatalog(scope: ModuleListScope): boolean {
@@ -129,6 +138,8 @@ function buildToolbarVisibilityText(
 		case 'workspace':
 			return formatters.workspace(counts.totalCount);
 		case 'catalog':
+		case 'github':
+		case 'gitlab':
 			return signedIn
 				? formatters.visibilityBreakdown(counts.publicCount, counts.privateCount)
 				: formatters.catalog(counts.totalCount);
@@ -195,18 +206,17 @@ function getVisibilityBreakdownText(publicCount: number, privateCount: number): 
 	return buildVisibilityBreakdownText(publicCount, privateCount, t('publicVisibility'), t('privateVisibility'));
 }
 
-function getModuleKey(entry: CsmModuleEntry): string {
-	return `${entry.owner}/${entry.name}`;
-}
-
 function getCatalogScopeSummaryText(state: ModuleSidebarRenderState): string | undefined {
+	if (state.scope === 'gitlab' && state.gitlabBaseUrl) {
+		return t('gitlabActiveInstanceSummary', { address: state.gitlabBaseUrl });
+	}
 	if (!scopeIncludesCatalog(state.scope)) {
 		return undefined;
 	}
 	if (state.modules.length === 0) {
 		return undefined;
 	}
-	if (!state.signedIn) {
+	if (!state.signedIn && state.scope !== 'gitlab') {
 		return t('catalogScopePublicLoggedOut', { count: state.modules.length });
 	}
 	return undefined;
@@ -345,10 +355,26 @@ function renderModuleHeaderTools(sections: string[]): string {
 	return sections.length > 0 ? `<div class="module-header-tools">${sections.join('')}</div>` : '';
 }
 
+function renderProviderIcon(provider: ModuleProviderKind | undefined, state: LocalWorkspaceRenderState): string {
+	if (!provider) {
+		return '';
+	}
+	const title = provider === 'gitlab' ? t('providerBadgeGitLab') : t('providerBadgeGitHub');
+	const iconUri = state.providerIconUris?.[provider];
+	if (iconUri) {
+		return `<img class="provider-icon ${provider}" data-provider-icon="${provider}" src="${escapeHtml(iconUri)}" alt="" aria-hidden="true" title="${escapeHtml(title)}">`;
+	}
+	const fallbackGlyph = provider === 'gitlab'
+		? '<path d="M8 14.5L13.5 10.5L11.5 2L9.8 7.2H6.2L4.5 2L2.5 10.5L8 14.5Z" fill="#fc6d26"/>'
+		: '<path d="M8 1.5C4.41 1.5 1.5 4.41 1.5 8C1.5 10.87 3.36 13.3 5.94 14.16C6.27 14.22 6.39 14.02 6.39 13.85V12.68C4.58 13.07 4.2 11.81 4.2 11.81C3.91 11.06 3.48 10.86 3.48 10.86C2.89 10.46 3.53 10.47 3.53 10.47C4.18 10.52 4.53 11.14 4.53 11.14C5.11 12.13 6.05 11.84 6.42 11.68C6.48 11.26 6.65 10.97 6.84 10.81C5.4 10.65 3.88 10.09 3.88 7.6C3.88 6.89 4.13 6.31 4.55 5.86C4.48 5.69 4.26 5.03 4.61 4.14C4.61 4.14 5.16 3.96 6.4 4.8C6.92 4.66 7.46 4.59 8 4.58C8.54 4.59 9.08 4.66 9.6 4.8C10.84 3.96 11.39 4.14 11.39 4.14C11.74 5.03 11.52 5.69 11.45 5.86C11.87 6.31 12.12 6.89 12.12 7.6C12.12 10.1 10.6 10.64 9.15 10.8C9.38 11 9.59 11.4 9.59 12.01V13.85C9.59 14.02 9.71 14.23 10.05 14.16C12.64 13.3 14.5 10.87 14.5 8C14.5 4.41 11.59 1.5 8 1.5Z" fill="currentColor"/>';
+	return `<span class="provider-icon ${provider}" data-provider-icon="${provider}" aria-hidden="true" title="${escapeHtml(title)}"><svg viewBox="0 0 16 16">${fallbackGlyph}</svg></span>`;
+}
+
 type ModuleCardShellOptions = {
 	articleClasses?: string[];
 	dataRole: string;
 	articleAttributes?: string;
+	providerIconHtml?: string;
 	title: string;
 	titleDisplay?: string;
 	titleBadges?: string[];
@@ -383,7 +409,7 @@ function renderModuleCardShell(options: ModuleCardShellOptions): string {
 		? `<div class="${joinClassNames('summary', ...(options.summaryClasses ?? []))}"${summaryAttributes}>${escapeHtml(options.summary)}</div>`
 		: '';
 
-	return `<article class="${joinClassNames('module-card', ...(options.articleClasses ?? []))}" data-role="${escapeHtml(options.dataRole)}"${articleAttributes}><div class="module-header"><div class="${joinClassNames('module-main', ...(options.mainClasses ?? []))}"${mainAttributes}><div class="title-row"><span class="module-name" title="${escapeHtml(options.title)}">${escapeHtml(options.titleDisplay ?? options.title)}</span>${titleBadges}</div><div class="module-owner">${escapeHtml(options.owner)}</div></div>${options.headerToolsHtml ?? ''}</div>${summary}${footer}${options.bodyExtrasHtml ?? ''}${metaRow}</article>`;
+	return `<article class="${joinClassNames('module-card', ...(options.articleClasses ?? []))}" data-role="${escapeHtml(options.dataRole)}"${articleAttributes}><div class="module-header"><div class="${joinClassNames('module-main', ...(options.mainClasses ?? []))}"${mainAttributes}><div class="title-row">${options.providerIconHtml ?? ''}<span class="module-name" title="${escapeHtml(options.title)}">${escapeHtml(options.titleDisplay ?? options.title)}</span>${titleBadges}</div><div class="module-owner">${escapeHtml(options.owner)}</div></div>${options.headerToolsHtml ?? ''}</div>${summary}${footer}${options.bodyExtrasHtml ?? ''}${metaRow}</article>`;
 }
 
 function renderLocalManagedCard(entry: LocalManagedModuleEntry, state: LocalWorkspaceRenderState): string {
@@ -397,6 +423,8 @@ function renderLocalManagedCard(entry: LocalManagedModuleEntry, state: LocalWork
 	// 描述为空时摘要留空（不显示“已从 {source} 建立跟踪”占位），路径信息由卡片底部展示
 	const summary = entry.description.trim();
 	const searchText = escapeHtml(getLocalManagedSearchText(entry));
+	const provider = entry.provider ?? inferProviderFromSourceUrl(entry.source, state.gitlabBaseUrl);
+	const managedProvider = provider ?? 'github';
 	const vscodeContext = escapeHtml(JSON.stringify({
 		webviewSection: 'workspaceCard',
 		workspaceCardKind: 'managed',
@@ -404,6 +432,7 @@ function renderLocalManagedCard(entry: LocalManagedModuleEntry, state: LocalWork
 		localItemId: entry.id,
 		localItemPath: entry.path,
 		moduleKey: entry.moduleKey,
+		moduleProvider: managedProvider,
 		localLocked: locked,
 		gitAvailable: state.gitAvailable,
 		preventDefaultContextMenuItems: true,
@@ -425,7 +454,7 @@ function renderLocalManagedCard(entry: LocalManagedModuleEntry, state: LocalWork
 			? [renderIconActionButton({
 				action: 'openRepository',
 				localItemId: entry.id,
-				title: t('openOnGitHub'),
+				title: managedProvider === 'gitlab' ? t('openOnGitLab') : t('openOnGitHub'),
 				icon: 'external',
 			})]
 			: []),
@@ -442,6 +471,7 @@ function renderLocalManagedCard(entry: LocalManagedModuleEntry, state: LocalWork
 			icon: locked ? 'lock' : 'unlock',
 		}),
 	]);
+	const rawVis = entry.rawVisibility ?? entry.visibility;
 	const metaBadges = [
 		...(entry.labviewVersion ? [renderBadge(entry.labviewVersion, 'lv-version', t('badgeTooltipLvVersion'))] : []),
 		renderBadge(t('managedBadge'), 'applied', t('badgeTooltipManaged')),
@@ -450,12 +480,12 @@ function renderLocalManagedCard(entry: LocalManagedModuleEntry, state: LocalWork
 			undefined,
 			locked ? t('badgeTooltipLocked') : t('badgeTooltipUnlocked'),
 		),
-		renderBadge(getApplyMethodLabel(entry.method), entry.method, getApplyMethodTooltip(entry.method)),
+		renderBadge(getApplyMethodLabel(entry.method, provider), entry.method, getApplyMethodTooltip(entry.method)),
 		...(entry.stale ? [renderBadge(t('staleDirectoryMissing'), 'stale', t('badgeTooltipStale'))] : []),
 		renderBadge(
-			getVisibilityLabel(entry.visibility),
-			entry.visibility === 'private' ? 'private' : undefined,
-			entry.visibility === 'private' ? t('badgeTooltipPrivate') : undefined,
+			getVisibilityLabel(rawVis),
+			rawVis === 'private' ? 'private' : undefined,
+			rawVis === 'private' ? t('badgeTooltipPrivate') : rawVis === 'internal' ? t('badgeTooltipInternal') : undefined,
 		),
 		// 版本徽章 hover 展示 commit 信息（issue #93，数据来自本地缓存）
 		renderBadge(getLocalManagedVersionLabel(entry), 'module-version', getLocalManagedVersionTooltip(entry)),
@@ -471,6 +501,7 @@ function renderLocalManagedCard(entry: LocalManagedModuleEntry, state: LocalWork
 		articleClasses: ['local-module-card', 'managed'],
 		dataRole: 'local-module-card',
 		articleAttributes: `data-search-text="${searchText}" data-card-scope="workspace" data-vscode-context="${vscodeContext}"`,
+		providerIconHtml: renderProviderIcon(provider, state),
 		title: entry.name,
 		titleDisplay: truncate(entry.name, 44),
 		owner: `@${entry.owner}`,
@@ -487,6 +518,7 @@ function renderLocalManagedCard(entry: LocalManagedModuleEntry, state: LocalWork
  */
 function renderLocalLocalCard(entry: LocalManagedModuleEntry, state: LocalWorkspaceRenderState): string {
 	const locked = entry.locked !== false;
+	const canCreateRepository = state.signedIn || state.gitlabSignedIn === true;
 	const searchText = escapeHtml(getLocalManagedSearchText(entry));
 	const vscodeContext = escapeHtml(JSON.stringify({
 		webviewSection: 'workspaceCard',
@@ -495,6 +527,7 @@ function renderLocalLocalCard(entry: LocalManagedModuleEntry, state: LocalWorksp
 		localItemPath: entry.path,
 		localLocked: locked,
 		signedIn: state.signedIn,
+		canCreateRepository,
 		preventDefaultContextMenuItems: true,
 	}));
 	const actionButtons = renderActionToolbar([
@@ -504,11 +537,11 @@ function renderLocalLocalCard(entry: LocalManagedModuleEntry, state: LocalWorksp
 			title: t('openFolder'),
 			icon: 'folder',
 		}),
-		...(state.signedIn
+		...(canCreateRepository
 			? [renderIconActionButton({
 				action: 'createLocalRepository',
 				localItemId: entry.id,
-				title: t('createGithubRepository'),
+				title: t('createOnlineRepository'),
 				icon: 'plus',
 			})]
 			: []),
@@ -546,6 +579,7 @@ function renderLocalLocalCard(entry: LocalManagedModuleEntry, state: LocalWorksp
 
 function renderLocalUnmanagedCard(entry: LocalUnmanagedFolderEntry, state: LocalWorkspaceRenderState): string {
 	const canLinkRepository = hasAvailableOnlineRepositories(state);
+	const canCreateRepository = state.signedIn || state.gitlabSignedIn === true;
 	const actions = renderActionToolbar([
 		renderIconActionButton({
 			action: 'linkLocalRepository',
@@ -553,11 +587,11 @@ function renderLocalUnmanagedCard(entry: LocalUnmanagedFolderEntry, state: Local
 			title: t('linkGithubRepository'),
 			icon: 'link',
 		}),
-		...(state.signedIn
+		...(canCreateRepository
 			? [renderIconActionButton({
 				action: 'createLocalRepository',
 				localItemId: entry.id,
-				title: t('createGithubRepository'),
+				title: t('createOnlineRepository'),
 				icon: 'plus',
 			})]
 			: []),
@@ -577,7 +611,7 @@ function renderLocalUnmanagedCard(entry: LocalUnmanagedFolderEntry, state: Local
 		}),
 	]);
 	const hint = [
-		!state.signedIn ? `<div class="local-card-hint">${escapeHtml(t('signInToCreateRepositoryHint'))}</div>` : '',
+		!canCreateRepository ? `<div class="local-card-hint">${escapeHtml(t('signInToCreateRepositoryHint'))}</div>` : '',
 		!canLinkRepository ? `<div class="local-card-hint">${escapeHtml(t('refreshCatalogToLinkRepositoryHint'))}</div>` : '',
 	].filter(Boolean).join('');
 	const searchText = escapeHtml(getLocalUnmanagedSearchText(entry));
@@ -587,6 +621,7 @@ function renderLocalUnmanagedCard(entry: LocalUnmanagedFolderEntry, state: Local
 		localItemId: entry.id,
 		localItemPath: entry.path,
 		signedIn: state.signedIn,
+		canCreateRepository,
 		canLinkRepository,
 		preventDefaultContextMenuItems: true,
 	}));
@@ -659,10 +694,15 @@ function getBaseVisibleModules(state: ModuleSidebarRenderState): CsmModuleEntry[
 	if (!scopeIncludesCatalog(state.scope)) {
 		return [];
 	}
+	const scopedByProvider = state.scope === 'github'
+		? state.modules.filter((entry) => (entry.provider ?? 'github') === 'github')
+		: state.scope === 'gitlab'
+			? state.modules.filter((entry) => entry.provider === 'gitlab')
+			: state.modules;
 	if (state.includeAppliedModules) {
-		return state.modules;
+		return scopedByProvider;
 	}
-	return state.modules.filter((entry) => !isModuleApplied(getModuleKey(entry), state));
+	return scopedByProvider.filter((entry) => !isModuleApplied(getModuleKey(entry), state));
 }
 
 function getSortedModules(modules: CsmModuleEntry[], state: ModuleSidebarRenderState): CsmModuleEntry[] {
@@ -730,7 +770,8 @@ export function renderModuleSidebarHtml(state: ModuleSidebarRenderState): string
 	const scopeOptions: Array<{ value: ModuleListScope; label: string }> = [
 		{ value: 'all', label: t('moduleScopeAll') },
 		{ value: 'workspace', label: t('moduleScopeWorkspace') },
-		{ value: 'catalog', label: t('moduleScopeCatalog') },
+		{ value: 'github', label: t('moduleScopeGitHub') },
+		{ value: 'gitlab', label: t('moduleScopeGitLab') },
 	];
 	const sortDirectionOptions: Array<{ value: ModuleSortDirection; label: string }> = [
 		{ value: 'asc', label: t('sortDirectionAsc') },
@@ -1131,6 +1172,23 @@ export function renderModuleSidebarHtml(state: ModuleSidebarRenderState): string
 			min-width: 0;
 			flex-wrap: wrap;
 		}
+		.provider-icon {
+			width: 15px;
+			height: 15px;
+			flex: 0 0 15px;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			object-fit: contain;
+		}
+		.provider-icon svg {
+			width: 15px;
+			height: 15px;
+		}
+		body.vscode-dark img.provider-icon.github,
+		body.vscode-high-contrast img.provider-icon.github {
+			filter: invert(0.92);
+		}
 		.module-name {
 			font-size: var(--module-font-md);
 			font-weight: 600;
@@ -1246,7 +1304,11 @@ export function renderModuleSidebarHtml(state: ModuleSidebarRenderState): string
 			opacity: 1;
 			pointer-events: auto;
 		}
-		.select-toolbar-item:hover {
+		.module-card:hover .select-toolbar-item.disabled {
+			opacity: 0.45;
+			cursor: default;
+		}
+		.select-toolbar-item:not(.disabled):hover {
 			background: var(--vscode-toolbar-hoverBackground, var(--vscode-list-hoverBackground));
 		}
 		.icon-button {
@@ -1484,13 +1546,17 @@ export function renderModuleSidebarHtml(state: ModuleSidebarRenderState): string
 		}
 
 		function updateCardContext(card) {
-			card.setAttribute('data-vscode-context', JSON.stringify({
+			let prev = {};
+			try {
+				prev = JSON.parse(card.getAttribute('data-vscode-context') || '{}') || {};
+			} catch {}
+			card.setAttribute('data-vscode-context', JSON.stringify(Object.assign({}, prev, {
 				webviewSection: 'moduleCard',
 				moduleKey: card.getAttribute('data-module-key') || undefined,
 				moduleApplied: isCardApplied(card),
 				moduleSelected: isCardSelected(card),
 				preventDefaultContextMenuItems: true,
-			}));
+			})));
 		}
 
 		function setCardSelection(card, selected, shouldNotify) {
@@ -2026,6 +2092,32 @@ function renderFilterEmptyState(): string {
 }
 
 function renderCatalogEmptyState(state: ModuleSidebarRenderState): string {
+	if (state.scope === 'gitlab') {
+		if (!state.gitlabSignedIn) {
+			return renderEmptyState(
+				t('emptyGitLabSignInTitle'),
+				t('emptyGitLabSignInBody'),
+				`<button class="toolbar-button callout" data-action="manageAccounts">${escapeHtml(t('manageAccounts'))}</button>`,
+			);
+		}
+		if (state.state === 'loading') {
+			return `<section class="list"><div class="skeleton-label">${escapeHtml(state.message || t('fetchingGitLabCatalog'))}</div>${[1, 2, 3].map(() => renderSkeletonCard()).join('')}</section>`;
+		}
+		if (state.state === 'error') {
+			return renderEmptyState(
+				t('unableToLoadModulesTitle'),
+				state.message,
+				`<button class="toolbar-button callout" data-action="manageAccounts">${escapeHtml(t('manageAccounts'))}</button>`,
+			);
+		}
+		return renderEmptyState(
+			t('noModulesFoundTitle'),
+			state.gitlabBaseUrl
+				? t('emptyGitLabNoCacheBody', { address: state.gitlabBaseUrl })
+				: state.message,
+		);
+	}
+
 	if (state.offlineMode && state.state === 'error' && state.modules.length === 0) {
 		return renderEmptyState(
 			t('noCachedModulesTitle'),
@@ -2033,7 +2125,7 @@ function renderCatalogEmptyState(state: ModuleSidebarRenderState): string {
 		);
 	}
 
-	if (!state.signedIn && state.modules.length === 0 && state.state !== 'ready') {
+	if (!state.signedIn && !state.gitlabSignedIn && state.modules.length === 0 && state.state !== 'ready') {
 		return renderEmptyState(
 			t('emptySignInTitle'),
 			state.message,
@@ -2062,11 +2154,17 @@ function renderCatalogStatusBanner(state: ModuleSidebarRenderState): string {
 	if (!scopeIncludesCatalog(state.scope)) {
 		return '';
 	}
-	return state.state === 'loading'
-		? `<section class="notice"><div><strong>${escapeHtml(t('refreshingCatalogTitle'))}</strong><span>${escapeHtml(state.message)}</span></div></section>`
-		: state.state === 'error'
-			? `<section class="notice"><div><strong>${escapeHtml(t('catalogRefreshFailedTitle'))}</strong><span>${escapeHtml(state.message)}</span></div></section>`
+	if (state.state === 'loading') {
+		return `<section class="notice"><div><strong>${escapeHtml(t('refreshingCatalogTitle'))}</strong><span>${escapeHtml(state.message)}</span></div></section>`;
+	}
+	if (state.state === 'error') {
+		const needsAccountAction = state.message.includes('read_api') || state.message.includes('403') || state.message.includes('GitLab');
+		const actionHtml = needsAccountAction
+			? `<div class="notice-actions"><button class="toolbar-button callout" data-action="manageAccounts">${escapeHtml(t('manageAccounts'))}</button></div>`
 			: '';
+		return `<section class="notice"><div><strong>${escapeHtml(t('catalogRefreshFailedTitle'))}</strong><span>${escapeHtml(state.message)}</span></div>${actionHtml}</section>`;
+	}
+	return '';
 }
 
 function getFilteredEmptyAction(state: ModuleSidebarRenderState): string | undefined {
@@ -2111,9 +2209,34 @@ function getWorkspaceSectionMeta(_state: ModuleSidebarRenderState, workspaceCont
 	}));
 }
 
+function getCatalogSectionTitle(scope: ModuleListScope): string {
+	if (scope === 'github') {
+		return t('moduleScopeCatalogGitHub');
+	}
+	if (scope === 'gitlab') {
+		return t('moduleScopeCatalogGitLab');
+	}
+	return t('moduleScopeCatalog');
+}
+
 function getCatalogSectionMeta(state: ModuleSidebarRenderState, catalogContent: CatalogContent): string | undefined {
 	if (catalogContent.modules.length === 0) {
 		return escapeHtml(t('toolbarMetaCatalog', { total: 0 }));
+	}
+	const githubCount = catalogContent.modules.filter((entry) => (entry.provider ?? 'github') === 'github').length;
+	const gitlabCount = catalogContent.modules.length - githubCount;
+	if ((state.scope === 'all' || state.scope === 'catalog') && githubCount > 0 && gitlabCount > 0) {
+		return escapeHtml(t('catalogProviderBreakdown', { github: githubCount, gitlab: gitlabCount }));
+	}
+	if (state.scope === 'gitlab' || (githubCount === 0 && gitlabCount > 0)) {
+		const pub = catalogContent.modules.filter((m) => (m.rawVisibility ?? m.visibility) === 'public').length;
+		const internal = catalogContent.modules.filter((m) => m.rawVisibility === 'internal').length;
+		const priv = catalogContent.modules.length - pub - internal;
+		const parts: string[] = [];
+		if (pub > 0) { parts.push(`${pub} ${t('publicVisibility')}`); }
+		if (internal > 0) { parts.push(`${internal} ${t('internalVisibility')}`); }
+		if (priv > 0) { parts.push(`${priv} ${t('privateVisibility')}`); }
+		return escapeHtml(parts.join(' | ') || t('toolbarMetaCatalog', { total: catalogContent.modules.length }));
 	}
 	if (!state.signedIn) {
 		return escapeHtml(t('toolbarMetaCatalog', { total: catalogContent.modules.length }));
@@ -2165,7 +2288,7 @@ function renderContent(
 	);
 	// Show More 按钮放入在线区域内容末尾，折叠时随区域一起隐藏（issue #80）
 	const catalogSection = renderListSection(
-		t('moduleScopeCatalog'),
+		getCatalogSectionTitle(state.scope),
 		getCatalogSectionMeta(state, catalogContent),
 		`${catalogCards}${showMoreButton}`,
 	);
@@ -2266,6 +2389,9 @@ function getApplyMethodTooltip(method: ModuleApplyMethod): string {
 
 function renderModuleCard(entry: CsmModuleEntry, state: ModuleSidebarRenderState): string {
 	const moduleKey = getModuleKey(entry);
+	const isGitLab = entry.provider === 'gitlab';
+	const provider: ModuleProviderKind = isGitLab ? 'gitlab' : 'github';
+	const providerSignedIn = isGitLab ? Boolean(state.gitlabSignedIn) : state.signedIn;
 	const selected = state.selectedModuleKeys.has(moduleKey);
 	const applied = isModuleApplied(moduleKey, state);
 	const stale = state.staleModuleKeys.has(moduleKey);
@@ -2280,50 +2406,60 @@ function renderModuleCard(entry: CsmModuleEntry, state: ModuleSidebarRenderState
 	const vscodeContext = escapeHtml(JSON.stringify({
 		webviewSection: 'moduleCard',
 		moduleKey,
+		moduleProvider: provider,
 		moduleApplied: applied,
 		moduleSelected: selected,
 		moduleStarred: entry.starred === true,
-		signedIn: state.signedIn,
+		signedIn: providerSignedIn,
 		preventDefaultContextMenuItems: true,
 	}));
 
-	// 优先使用 GitHub topics 中的版本；若已应用到本地，则回退到本地检测的版本
+	// 优先使用仓库 topics 中的版本；若已应用到本地，则回退到本地检测的版本
 	const labviewVersion = entry.labviewVersion ?? getLocalLabviewVersion(moduleKey, state);
+	const rawVis = entry.rawVisibility ?? entry.visibility;
+	const visibilityTooltip = rawVis === 'private'
+		? t('badgeTooltipPrivate')
+		: rawVis === 'internal'
+			? t('badgeTooltipInternal')
+			: undefined;
+
+	const headerToolsHtml = renderModuleHeaderTools([
+		`<label class="select-toolbar-item" title="${escapeHtml(t('selectModule'))}" aria-label="${escapeHtml(t('selectModule'))}"><input class="module-select" type="checkbox" data-role="select-toggle" data-action="toggleSelection" data-module-key="${escapeHtml(moduleKey)}" ${selected ? 'checked' : ''} aria-label="${escapeHtml(t('selectNamedModule', { name: entry.name }))}"></label>`,
+		renderActionToolbar([
+			renderStarButton(entry, moduleKey, providerSignedIn),
+			renderIconActionButton({
+				action: 'openRepository',
+				moduleKey,
+				title: isGitLab ? t('openOnGitLab') : t('openOnGitHub'),
+				icon: 'external',
+			}),
+			renderIconActionButton({
+				action: 'openReadme',
+				moduleKey,
+				title: t('openReadme'),
+				icon: 'readme',
+			}),
+		]),
+	]);
 
 	return renderModuleCardShell({
 		articleClasses: [selected ? 'selected' : '', applied ? 'applied' : ''],
 		dataRole: 'module-card',
-		articleAttributes: `data-module-key="${escapeHtml(moduleKey)}" data-module-applied="${applied ? 'true' : 'false'}" data-module-selected="${selected ? 'true' : 'false'}" data-card-scope="catalog" data-search-text="${searchText}" data-vscode-context="${vscodeContext}"`,
+		articleAttributes: `data-module-key="${escapeHtml(moduleKey)}" data-module-provider="${provider}" data-module-applied="${applied ? 'true' : 'false'}" data-module-selected="${selected ? 'true' : 'false'}" data-card-scope="catalog" data-search-text="${searchText}" data-vscode-context="${vscodeContext}"`,
+		providerIconHtml: renderProviderIcon(provider, state),
 		title: entry.name,
 		titleDisplay: truncate(entry.name, 44),
 		titleBadges: applied ? [renderBadge(t('appliedBadge'), 'applied', t('badgeTooltipApplied'))] : [],
 		owner: `@${entry.owner}`,
-		headerToolsHtml: renderModuleHeaderTools([
-			`<label class="select-toolbar-item" title="${escapeHtml(t('selectModule'))}" aria-label="${escapeHtml(t('selectModule'))}"><input class="module-select" type="checkbox" data-role="select-toggle" data-action="toggleSelection" data-module-key="${escapeHtml(moduleKey)}" ${selected ? 'checked' : ''} aria-label="${escapeHtml(t('selectNamedModule', { name: entry.name }))}"></label>`,
-			renderActionToolbar([
-				renderStarButton(entry, moduleKey, state.signedIn),
-				renderIconActionButton({
-					action: 'openRepository',
-					moduleKey,
-					title: t('openOnGitHub'),
-					icon: 'external',
-				}),
-				renderIconActionButton({
-					action: 'openReadme',
-					moduleKey,
-					title: t('openReadme'),
-					icon: 'readme',
-				}),
-			]),
-		]),
+		headerToolsHtml,
 		summary: truncate(summary, 132),
 		footerHtml: footerNote,
 		metaBadges: [
 			...(labviewVersion ? [renderBadge(labviewVersion, 'lv-version', t('badgeTooltipLvVersion'))] : []),
 			renderBadge(
-				getVisibilityLabel(entry.visibility),
-				entry.visibility === 'private' ? 'private' : undefined,
-				entry.visibility === 'private' ? t('badgeTooltipPrivate') : undefined,
+				getVisibilityLabel(rawVis),
+				rawVis === 'private' ? 'private' : undefined,
+				visibilityTooltip,
 			),
 			renderBadge(t('branchBadge', { branch: entry.defaultBranch }), undefined, t('badgeTooltipBranch')),
 			...topics.map((topic) => renderBadge(topic)),

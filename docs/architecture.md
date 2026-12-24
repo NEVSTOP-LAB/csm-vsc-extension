@@ -61,7 +61,12 @@ src/
 │   ├── moduleTreeTypes.ts        # 模块树视图类型
 │   ├── authService.ts            # GitHub 认证
 │   ├── githubModuleService.ts    # GitHub API 服务（含模块版本来源 API：提交/标签/Release/分支）
-│   ├── versionService.ts         # 模块版本来源服务（API 优先、git CLI 兜底，issue #37）
+│   ├── accountManager.ts         # 双平台（GitHub / GitLab）登录会话入口管理
+│   ├── gitlabIdentity.ts         # GitLab 地址规范化、私网 DNS 绑定、HTTP(S) API 与附件请求
+│   ├── gitlabAuthService.ts      # GitLab SecretStorage 会话管理与静默恢复
+│   ├── gitlabLogin.ts            # GitLab 实例选择、明文风险确认与 PAT 输入向导
+│   ├── gitlabCatalogService.ts   # GitLab API v4 服务（目录/README/Star/版本/Release/远程 LV 版本/建仓）
+│   ├── versionService.ts         # 模块版本来源服务（双源 API 优先、git CLI 兜底，issue #37）
 │   ├── gitService.ts             # Git CLI 安全封装
 │   ├── workspaceModuleService.ts # 模块应用/更新/移除（更新支持指定版本）
 │   ├── configService.ts          # YAML 配置读写（含 versionKind/versionRef）

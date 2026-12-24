@@ -13,6 +13,7 @@ const MODULE_LV_VERSION_KEY = STORAGE_KEYS.moduleLvVersion;
 const RECENT_NAMESPACE_BY_WORKSPACE_KEY = STORAGE_KEYS.recentNamespaceByWorkspace;
 const MODULE_VERSION_CACHE_KEY = STORAGE_KEYS.moduleVersionCache;
 const WORKSPACE_CONTEXT_CACHE_KEY = STORAGE_KEYS.workspaceContextCache;
+const GITLAB_MODULE_CACHE_MAP_KEY = STORAGE_KEYS.gitlabModuleCacheMap;
 const MODULE_CACHE_SCHEMA_VERSION = 1;
 
 function isModuleSnapshotShape(value: unknown): value is ModuleCacheSnapshot {
@@ -77,6 +78,72 @@ export class ModuleCacheStore {
 		};
 		await this.globalState.update(MODULE_CACHE_KEY, snapshot);
 		return snapshot;
+	}
+
+	private getGitLabSnapshotMap(): Record<string, ModuleCacheSnapshot> {
+		const raw = this.globalState.get<unknown>(GITLAB_MODULE_CACHE_MAP_KEY);
+		if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+			return {};
+		}
+		const result: Record<string, ModuleCacheSnapshot> = {};
+		for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+			if (isModuleSnapshotShape(value)) {
+				result[key] = normalizeSnapshot(value);
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * 按 `gitlab:<baseUrl>:<userId>` 隔离读取 GitLab 目录缓存快照。
+	 */
+	public getGitLabModuleSnapshot(scopeKey: string): ModuleCacheSnapshot | undefined {
+		const map = this.getGitLabSnapshotMap();
+		return Object.prototype.hasOwnProperty.call(map, scopeKey) ? map[scopeKey] : undefined;
+	}
+
+	public async setGitLabModuleSnapshot(
+		scopeKey: string,
+		modules: CsmModuleEntry[],
+		options: { lastRefreshAt?: string; refreshAccountId?: string; refreshAccountLabel?: string } = {},
+	): Promise<ModuleCacheSnapshot> {
+		const map = this.getGitLabSnapshotMap();
+		const snapshot: ModuleCacheSnapshot = {
+			schemaVersion: MODULE_CACHE_SCHEMA_VERSION,
+			lastRefreshAt: options.lastRefreshAt ?? new Date().toISOString(),
+			modules,
+			refreshAccountId: options.refreshAccountId,
+			refreshAccountLabel: options.refreshAccountLabel,
+		};
+		map[scopeKey] = snapshot;
+		await this.globalState.update(GITLAB_MODULE_CACHE_MAP_KEY, map);
+		return snapshot;
+	}
+
+	/**
+	 * 退出 GitLab、切换账号/实例或令牌失效时，剥离或清除对应范围下的非公开模块缓存。
+	 */
+	public async clearNonPublicGitLabCaches(scopeKey?: string): Promise<void> {
+		const map = this.getGitLabSnapshotMap();
+		const keys = scopeKey ? [scopeKey] : Object.keys(map);
+		let changed = false;
+		for (const key of keys) {
+			const existing = map[key];
+			if (!existing) {
+				continue;
+			}
+			const publicOnly = existing.modules.filter((m) => m.visibility === 'public' && m.rawVisibility !== 'internal');
+			if (publicOnly.length === 0) {
+				delete map[key];
+				changed = true;
+			} else if (publicOnly.length !== existing.modules.length) {
+				map[key] = { ...existing, modules: publicOnly, refreshAccountId: undefined, refreshAccountLabel: undefined };
+				changed = true;
+			}
+		}
+		if (changed) {
+			await this.globalState.update(GITLAB_MODULE_CACHE_MAP_KEY, Object.keys(map).length > 0 ? map : undefined);
+		}
 	}
 
 	public getAuthSnapshot(): ModuleAuthSnapshot | undefined {
@@ -213,5 +280,6 @@ export class ModuleCacheStore {
 		await this.globalState.update(RECENT_NAMESPACE_BY_WORKSPACE_KEY, undefined);
 		await this.globalState.update(MODULE_VERSION_CACHE_KEY, undefined);
 		await this.globalState.update(WORKSPACE_CONTEXT_CACHE_KEY, undefined);
+		await this.globalState.update(GITLAB_MODULE_CACHE_MAP_KEY, undefined);
 	}
 }

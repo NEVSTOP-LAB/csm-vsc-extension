@@ -4,6 +4,7 @@ out/**
 node_modules/**
 src/**
 docs/**
+for GitLab/**
 samples/**
 .github/**
 .gitignore
@@ -23,5 +24,6 @@ scripts/**
 *.vsix
 .deepseek/**
 tmp/**
+.tmp/**
 .codegraph/**
 .reasonix/**

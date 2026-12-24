@@ -31,17 +31,35 @@ export interface ModuleVersionGitHubService {
 	fetchCommit(owner: string, repo: string, sha: string, token?: string): Promise<GitHubCommitInfo | undefined>;
 }
 
+export interface ModuleVersionGitLabProvider {
+	isGitLabRepository(repoUrl?: string): boolean;
+	listBranches(owner: string, repo: string, token?: string): Promise<ModuleBranchInfo[]>;
+	listTags(owner: string, repo: string, token?: string): Promise<ModuleTagInfo[]>;
+	listReleases(owner: string, repo: string, token?: string): Promise<ModuleReleaseInfo[]>;
+	listCommits(owner: string, repo: string, branch: string, token?: string): Promise<ModuleCommitInfo[]>;
+	resolveCommitInfo(owner: string, repo: string, sha: string, token?: string): Promise<{ commitInfo?: string; date?: string }>;
+}
+
 export class ModuleVersionService {
 	constructor(
 		private readonly githubService: ModuleVersionGitHubService,
 		private readonly gitRunner: IGitRunner = new GitService(),
 		private readonly logger: Logger = getLogger(),
+		private readonly gitlabProvider?: ModuleVersionGitLabProvider,
 	) { }
 
 	/**
-	 * 获取仓库全部分支列表。优先 GitHub API，失败时用 `git ls-remote --heads` 兜底。
+	 * 获取仓库全部分支列表。优先平台 API，失败时用 `git ls-remote --heads` 兜底。
 	 */
 	public async listBranches(owner: string, repo: string, repoUrl: string, token?: string): Promise<ModuleBranchInfo[]> {
+		if (this.gitlabProvider?.isGitLabRepository(repoUrl)) {
+			try {
+				return await this.gitlabProvider.listBranches(owner, repo, token);
+			} catch (error) {
+				this.logger.warn(`GitLab branches API failed for ${owner}/${repo}, falling back to git ls-remote: ${error instanceof Error ? error.message : String(error)}`);
+				return this.listBranchesViaGit(repoUrl, token);
+			}
+		}
 		try {
 			const branches = await this.githubService.fetchBranches(owner, repo, token);
 			return branches.map((branch) => ({ name: branch.name, sha: branch.commit?.sha ?? '' }));
@@ -52,9 +70,17 @@ export class ModuleVersionService {
 	}
 
 	/**
-	 * 获取仓库最近标签列表。优先 GitHub API，失败时用 `git ls-remote --tags` 兜底。
+	 * 获取仓库最近标签列表。优先平台 API，失败时用 `git ls-remote --tags` 兜底。
 	 */
 	public async listTags(owner: string, repo: string, repoUrl: string, token?: string): Promise<ModuleTagInfo[]> {
+		if (this.gitlabProvider?.isGitLabRepository(repoUrl)) {
+			try {
+				return await this.gitlabProvider.listTags(owner, repo, token);
+			} catch (error) {
+				this.logger.warn(`GitLab tags API failed for ${owner}/${repo}, falling back to git ls-remote: ${error instanceof Error ? error.message : String(error)}`);
+				return this.listTagsViaGit(repoUrl, token);
+			}
+		}
 		try {
 			const tags = await this.githubService.fetchTags(owner, repo, token);
 			return tags.map((tag) => ({ name: tag.name, sha: tag.commit?.sha ?? '' }));
@@ -65,10 +91,18 @@ export class ModuleVersionService {
 	}
 
 	/**
-	 * 获取仓库最近 GitHub Release 列表（仅 API，失败返回空列表）。
-	 * 附件列表会排除 GitHub 自动生成的 `Source code (zip)` / `Source code (tar.gz)`。
+	 * 获取仓库最近 Release 列表（仅 API，失败返回空列表）。
+	 * 附件列表会排除自动生成的源码包。
 	 */
-	public async listReleases(owner: string, repo: string, token?: string): Promise<ModuleReleaseInfo[]> {
+	public async listReleases(owner: string, repo: string, token?: string, repoUrl?: string): Promise<ModuleReleaseInfo[]> {
+		if (this.gitlabProvider?.isGitLabRepository(repoUrl)) {
+			try {
+				return await this.gitlabProvider.listReleases(owner, repo, token);
+			} catch (error) {
+				this.logger.warn(`GitLab releases API failed for ${owner}/${repo}, no git fallback available: ${error instanceof Error ? error.message : String(error)}`);
+				return [];
+			}
+		}
 		try {
 			const releases = await this.githubService.fetchReleases(owner, repo, token);
 			return releases.map((release) => ({
@@ -81,6 +115,7 @@ export class ModuleVersionService {
 						name: asset.name,
 						browserDownloadUrl: asset.browser_download_url,
 						size: asset.size,
+						provider: 'github' as const,
 					})),
 			}));
 		} catch (error) {
@@ -90,9 +125,17 @@ export class ModuleVersionService {
 	}
 
 	/**
-	 * 获取某个分支最近提交列表。优先 GitHub API，失败时临时 fetch + `git log` 兜底。
+	 * 获取某个分支最近提交列表。优先平台 API，失败时临时 fetch + `git log` 兜底。
 	 */
 	public async listCommits(owner: string, repo: string, branch: string, repoUrl: string, token?: string): Promise<ModuleCommitInfo[]> {
+		if (this.gitlabProvider?.isGitLabRepository(repoUrl)) {
+			try {
+				return await this.gitlabProvider.listCommits(owner, repo, branch, token);
+			} catch (error) {
+				this.logger.warn(`GitLab commits API failed for ${owner}/${repo}@${branch}, falling back to git log: ${error instanceof Error ? error.message : String(error)}`);
+				return this.listCommitsViaGit(repoUrl, branch, token);
+			}
+		}
 		try {
 			const commits = await this.githubService.fetchCommits(owner, repo, branch, token);
 			return commits.map((commit) => ({
@@ -108,9 +151,25 @@ export class ModuleVersionService {
 
 	/**
 	 * 尽力解析某次提交的展示信息（提交信息 + 日期），供更新成功后缓存到本地。
-	 * 优先 GitHub API，失败时临时 fetch + `git log -1` 兜底。
+	 * 优先平台 API，失败时临时 fetch + `git log -1` 兜底。
 	 */
 	public async resolveCommitInfo(owner: string, repo: string, sha: string, repoUrl: string, branch: string, token?: string): Promise<{ commitInfo?: string; date?: string }> {
+		if (this.gitlabProvider?.isGitLabRepository(repoUrl)) {
+			try {
+				const resolved = await this.gitlabProvider.resolveCommitInfo(owner, repo, sha, token);
+				if (resolved.commitInfo || resolved.date) {
+					return resolved;
+				}
+			} catch (error) {
+				this.logger.warn(`GitLab commit detail API failed for ${owner}/${repo}@${sha}: ${error instanceof Error ? error.message : String(error)}`);
+			}
+			try {
+				return await this.resolveCommitInfoViaGit(repoUrl, branch, sha, token);
+			} catch (error) {
+				this.logger.warn(`Failed to resolve commit info via git for ${sha}: ${error instanceof Error ? error.message : String(error)}`);
+				return {};
+			}
+		}
 		try {
 			const commit = await this.githubService.fetchCommit(owner, repo, sha, token);
 			if (commit?.sha) {

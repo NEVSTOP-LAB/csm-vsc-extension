@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="336" viewBox="0 0 880 336" role="img" aria-labelledby="pm03-title pm03-desc">
+  <title id="pm03-title">GitLab PAT 权限说明升级与操作级权限提示</title>
+  <desc id="pm03-desc">UI-03-09 标注登录令牌输入框的推荐权限说明，UI-03-10 标注缺少 api 或 read_repository 权限时的精准错误提示。</desc>
+  <style>    text { font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; fill: #cccccc; font-size: 13px; }
+    .muted { fill: #9d9d9d; }
+    .bright { fill: #e4e4e4; }
+    .xs { font-size: 11px; }
+    .sm { font-size: 12px; }
+    .md { font-size: 13px; }
+    .lg { font-size: 15px; }
+    .bold { font-weight: 600; }
+    .sec-hdr { font-size: 12px; font-weight: 700; fill: #9d9d9d; letter-spacing: 0.04em; }
+    .card { fill: #202020; stroke: #2b2b2b; stroke-width: 1; }
+    .card-hover { fill: #26292a; stroke: #3c3c3c; stroke-width: 1; }
+    .card-sel { fill: #23282e; stroke: #0078d4; stroke-width: 1.3; }
+    .pill { fill: transparent; stroke: #3c3c3c; stroke-width: 1; }
+    .pill-active { fill: #202020; stroke: #0078d4; stroke-width: 1.4; }
+    .badge { fill: transparent; stroke: #3c3c3c; stroke-width: 1; }
+    .badge-lv { fill: transparent; stroke: #0078d4; stroke-width: 1; }
+    .badge-priv { fill: transparent; stroke: #b89500; stroke-width: 1; }
+    .badge-app { fill: transparent; stroke: rgba(46,160,67,0.45); stroke-width: 1; }
+    .badge-sub { fill: transparent; stroke: rgba(188,63,188,0.5); stroke-width: 1; }
+    .badge-copy { fill: transparent; stroke: rgba(14,99,156,0.55); stroke-width: 1; }
+    .badge-ver { fill: transparent; stroke: #3794ff; stroke-width: 1; }
+    .badge-ahead { fill: transparent; stroke: rgba(255,152,0,0.5); stroke-width: 1; }
+    .region { fill: rgba(55,148,255,0.04); stroke: #3794ff; stroke-width: 1.75; }
+    .leader { fill: none; stroke: #3794ff; stroke-width: 1.75; }
+    .callout-box { fill: #1e2227; stroke: #3d4b5c; stroke-width: 1.2; }
+    .callout-id { fill: #0d3a5c; stroke: #3794ff; stroke-width: 1; }
+    .callout-tag { fill: #8cc8ff; font-size: 12px; font-weight: 700; }
+    .callout-title { fill: #e8eaed; font-size: 13px; font-weight: 600; }
+    .callout-desc { fill: #b0b8c2; font-size: 12px; }</style>
+  <rect x="1" y="1" width="878" height="334" rx="8" fill="#121417" stroke="#383c42"/>
+
+  <!-- Token Input Box Prompt Update -->
+  <rect x="20" y="18" width="520" height="142" rx="6" fill="#202020" stroke="#454545"/>
+  <text x="36" y="44" class="md bright bold">输入 GitLab 个人访问令牌</text>
+  <rect x="36" y="56" width="488" height="32" rx="4" fill="#313131" stroke="#0078d4"/>
+  <text x="48" y="77" class="md bright">••••••••••••••••••••••••</text>
+  <rect x="32" y="96" width="496" height="52" rx="4" class="region"/>
+  <text x="42" y="116" class="xs bright">http://dx4600-dfb2.local:34387 · HTTP 明文传输</text>
+  <text x="42" y="136" class="xs muted">推荐勾选 api（支持目录、克隆、收藏与建仓；仅只读引入可勾选 read_api + read_repository）</text>
+
+  <!-- Toast on Insufficient Scope for Star / Git Clone -->
+  <rect x="20" y="178" width="520" height="140" rx="6" fill="#181818" stroke="#3c3c3c"/>
+  <text x="36" y="202" class="xs muted bold">异常态：仅含 read_api 的令牌执行 Git 克隆或点击收藏星标</text>
+  <rect x="32" y="214" width="496" height="88" rx="6" fill="#252526" stroke="#3794ff" stroke-width="1.75"/>
+  <text x="46" y="240" class="md bright bold">GitLab 令牌权限不足</text>
+  <text x="46" y="262" class="sm muted">克隆私有仓库需勾选 read_repository（或 api）；收藏项目需勾选 api 权限。</text>
+  <rect x="424" y="266" width="90" height="28" rx="4" fill="#0078d4"/>
+  <text x="469" y="284" text-anchor="middle" class="sm" fill="#ffffff">管理登录</text>
+
+  <!-- Leaders -->
+  <path d="M528 122 H576" class="leader"/>
+  <circle cx="528" cy="122" r="3" fill="#3794ff"/>
+  <path d="M528 258 H576" class="leader"/>
+  <circle cx="528" cy="258" r="3" fill="#3794ff"/>
+
+  <g>
+    <rect x="576" y="34" width="284" height="112" rx="6" class="callout-box"/>
+    <rect x="588" y="46" width="74" height="22" rx="4" class="callout-id"/>
+    <text x="625" y="61" text-anchor="middle" class="callout-tag">UI-03-09</text>
+    <text x="670" y="62" class="callout-title">令牌推荐权限一次讲清</text>
+    <text x="590" y="90" class="callout-desc">兼容已有会话（登录仍仅验 read_user）；</text>
+    <text x="590" y="109" class="callout-desc">在输入提示中写明完整功能推荐勾选 api，</text>
+    <text x="590" y="128" class="callout-desc">避免用户反复生成令牌。</text>
+  </g>
+  <g>
+    <rect x="576" y="192" width="284" height="116" rx="6" class="callout-box"/>
+    <rect x="588" y="204" width="74" height="22" rx="4" class="callout-id"/>
+    <text x="625" y="219" text-anchor="middle" class="callout-tag">UI-03-10</text>
+    <text x="670" y="220" class="callout-title">按操作精准指出缺失权限</text>
+    <text x="590" y="248" class="callout-desc">点击星标遇 403 提示需 api 权限；</text>
+    <text x="590" y="267" class="callout-desc">HTTP 克隆鉴权失败提示需 read_repository</text>
+    <text x="590" y="286" class="callout-desc">或 api，并提供「管理登录」一键更换令牌。</text>
+  </g>
+</svg>

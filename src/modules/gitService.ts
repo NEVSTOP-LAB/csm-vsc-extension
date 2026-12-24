@@ -22,6 +22,7 @@ export interface GitExecOptions {
 	args: string[];
 	authToken?: string;
 	repoUrl?: string;
+	allowedGitLabBaseUrl?: string;
 }
 
 /**
@@ -46,7 +47,10 @@ export class GitService implements IGitRunner {
 	private askpassScriptPath: string | undefined;
 	private failAskpassScriptPath: string | undefined;
 
-	constructor(private readonly logger: Logger = getLogger()) {}
+	constructor(
+		private readonly logger: Logger = getLogger(),
+		private readonly getAllowedGitLabBaseUrl?: () => string | undefined,
+	) {}
 
 	public async isAvailable(): Promise<boolean> {
 		try {
@@ -86,8 +90,11 @@ export class GitService implements IGitRunner {
 	 * 执行任何 helper（trace 确认），而 `GIT_CONFIG_COUNT` 环境变量注入空值
 	 * 会报 `missing config value`，因此只能通过命令行参数清空。
 	 */
-	public async getEffectiveArgs(options: { authToken?: string; repoUrl?: string }, args: string[]): Promise<string[]> {
-		if (options.authToken && this.usesHttpsRemote(options.repoUrl)) {
+	public async getEffectiveArgs(
+		options: { authToken?: string; repoUrl?: string; allowedGitLabBaseUrl?: string },
+		args: string[],
+	): Promise<string[]> {
+		if (this.resolveCredentialUsername(options)) {
 			return ['-c', 'credential.helper=', ...args];
 		}
 		return args;
@@ -109,19 +116,23 @@ export class GitService implements IGitRunner {
 	 *
 	 * 独立成方法以便单元测试直接断言环境（避免在 Windows 上启动假 git 子进程）。
 	 */
-	public async buildEnv(options: { authToken?: string; repoUrl?: string }): Promise<NodeJS.ProcessEnv> {
-		const { authToken, repoUrl } = options;
+	public async buildEnv(options: { authToken?: string; repoUrl?: string; allowedGitLabBaseUrl?: string }): Promise<NodeJS.ProcessEnv> {
+		const { authToken } = options;
 		const env = { ...process.env };
+		delete env.GIT_CONFIG_PARAMETERS;
+		delete env.GIT_CONFIG_COUNT;
+		delete env.SSH_ASKPASS;
 		env.GIT_TERMINAL_PROMPT = '0';
 		env.GCM_INTERACTIVE = 'never';
 
-		if (authToken && this.usesHttpsRemote(repoUrl)) {
+		const username = this.resolveCredentialUsername(options);
+		if (authToken && username) {
 			const askpass = await this.ensureAskpassScript();
 			env.GIT_ASKPASS = askpass;
 			// The askpass script reads the token from a per-invocation env var so the
 			// secret never appears in argv or in any persistent file.
 			env.CSM_GIT_TOKEN = authToken;
-			env.CSM_GIT_USERNAME = 'x-access-token';
+			env.CSM_GIT_USERNAME = username;
 		} else {
 			env.GIT_ASKPASS = await this.ensureFailAskpassScript();
 		}
@@ -144,15 +155,45 @@ export class GitService implements IGitRunner {
 		return 'git';
 	}
 
-	private usesHttpsRemote(repoUrl: string | undefined): boolean {
-		if (!repoUrl) {
-			return false;
+	private resolveCredentialUsername(options: {
+		authToken?: string;
+		repoUrl?: string;
+		allowedGitLabBaseUrl?: string;
+	}): 'x-access-token' | 'oauth2' | undefined {
+		const { authToken, repoUrl } = options;
+		if (!authToken || !repoUrl) {
+			return undefined;
 		}
+		let parsedRepo: URL;
 		try {
-			return new URL(repoUrl).protocol === 'https:';
+			parsedRepo = new URL(repoUrl);
 		} catch {
-			return false;
+			return undefined;
 		}
+		if (parsedRepo.username || parsedRepo.password) {
+			return undefined;
+		}
+
+		const configuredGitLabBase = (options.allowedGitLabBaseUrl ?? this.getAllowedGitLabBaseUrl?.())?.trim().replace(/\/+$/, '');
+		if (configuredGitLabBase) {
+			try {
+				const parsedBase = new URL(configuredGitLabBase);
+				const basePath = parsedBase.pathname.replace(/\/+$/, '');
+				const pathMatches = !basePath || parsedRepo.pathname === basePath || parsedRepo.pathname.startsWith(`${basePath}/`);
+				if ((parsedRepo.protocol === 'https:' || parsedRepo.protocol === 'http:')
+					&& parsedRepo.origin.toLowerCase() === parsedBase.origin.toLowerCase()
+					&& pathMatches) {
+					return 'oauth2';
+				}
+			} catch {
+				// 忽略无效的 GitLab 基地址配置
+			}
+		}
+
+		if (parsedRepo.protocol === 'https:') {
+			return parsedRepo.hostname.toLowerCase() === 'gitlab.com' ? 'oauth2' : 'x-access-token';
+		}
+		return undefined;
 	}
 
 	private async ensureAskpassScript(): Promise<string> {
@@ -163,7 +204,13 @@ export class GitService implements IGitRunner {
 		const dir = await fs.mkdtemp(path.join(getTempRoot(), 'csm-git-askpass-'));
 		const scriptPath = path.join(dir, isWindows ? 'askpass.cmd' : 'askpass.sh');
 		const scriptBody = isWindows
-			? '@echo off\r\nif /I "%~1"=="Username for *" (echo %CSM_GIT_USERNAME%) else (echo %CSM_GIT_TOKEN%)\r\n'
+			? [
+				'@echo off',
+				'setlocal EnableDelayedExpansion',
+				'set "CSM_PROMPT=%~1"',
+				'if /I "!CSM_PROMPT:~0,8!"=="Username" (echo(!CSM_GIT_USERNAME!) else (echo(!CSM_GIT_TOKEN!)',
+				'',
+			].join('\r\n')
 			: '#!/usr/bin/env sh\ncase "$1" in\n  Username*) printf %s "$CSM_GIT_USERNAME" ;;\n  *) printf %s "$CSM_GIT_TOKEN" ;;\nesac\n';
 		await fs.writeFile(scriptPath, scriptBody, { encoding: 'utf8', mode: 0o700 });
 		if (!isWindows) {

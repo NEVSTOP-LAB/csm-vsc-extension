@@ -1,0 +1,238 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="716" viewBox="0 0 1040 716" role="img" aria-labelledby="ov04-title ov04-desc">
+  <title id="ov04-title">GitLab 模块一键建仓发布与远程 LabVIEW 版本标签整体效果图</title>
+  <desc id="ov04-desc">UI-04-00 标注未管理与本地模块卡片启用创建在线仓库入口及右键菜单，UI-04-02 标注发布后原地升级为已管理 GitLab 子模块，UI-04-01 标注 GitLab 目录卡经后台探测显示 lv2020 版本徽章。</desc>
+  <style>    text { font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; fill: #cccccc; font-size: 13px; }
+    .muted { fill: #9d9d9d; }
+    .bright { fill: #e4e4e4; }
+    .xs { font-size: 11px; }
+    .sm { font-size: 12px; }
+    .md { font-size: 13px; }
+    .lg { font-size: 15px; }
+    .bold { font-weight: 600; }
+    .sec-hdr { font-size: 12px; font-weight: 700; fill: #9d9d9d; letter-spacing: 0.04em; }
+    .card { fill: #202020; stroke: #2b2b2b; stroke-width: 1; }
+    .card-hover { fill: #26292a; stroke: #3c3c3c; stroke-width: 1; }
+    .pill { fill: transparent; stroke: #3c3c3c; stroke-width: 1; }
+    .pill-active { fill: #202020; stroke: #0078d4; stroke-width: 1.4; }
+    .badge { fill: transparent; stroke: #3c3c3c; stroke-width: 1; }
+    .badge-lv { fill: transparent; stroke: #0078d4; stroke-width: 1; }
+    .badge-priv { fill: transparent; stroke: #b89500; stroke-width: 1; }
+    .badge-app { fill: transparent; stroke: rgba(46,160,67,0.45); stroke-width: 1; }
+    .badge-sub { fill: transparent; stroke: rgba(188,63,188,0.5); stroke-width: 1; }
+    .badge-ver { fill: transparent; stroke: #3794ff; stroke-width: 1; }
+    .region { fill: rgba(55,148,255,0.04); stroke: #3794ff; stroke-width: 1.75; }
+    .leader { fill: none; stroke: #3794ff; stroke-width: 1.75; }
+    .callout-box { fill: #1e2227; stroke: #3d4b5c; stroke-width: 1.2; }
+    .callout-id { fill: #0d3a5c; stroke: #3794ff; stroke-width: 1; }
+    .callout-tag { fill: #8cc8ff; font-size: 12px; font-weight: 700; }
+    .callout-title { fill: #e8eaed; font-size: 13px; font-weight: 600; }
+    .callout-desc { fill: #b0b8c2; font-size: 12px; }</style>
+  <defs>
+    <filter id="ov04-gh-dark" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="-0.9 0 0 0 0.92  0 -0.9 0 0 0.92  0 0 -0.9 0 0.92  0 0 0 1 0"/>
+    </filter>
+    <g id="ov04-icon-gh">
+      <image width="15" height="15" filter="url(#ov04-gh-dark)" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAHYAAAB2AH6XKZyAAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAABUlJREFUeJztm3toVmUcxz87bWVzN0vbbFJtbXPLQpMSJGuSMwmhwCDBIuhC0oUWCHaDkgrsZlHtn7KI0oSKRNLsolHZTSIGFqPrMK1siWXDrbF2efvj9755djyX53du74H6wu+Pl/d3+z7veZ7zPL/n98J/HCUpxZkENAMteanJS0X++wHgT+Aw8D3wXV6Gk04sqQE4DrgIWAQsBOYBZUoffwOfAx8A7wG7gPHYMkwIZwOPAb8AuZjlZ+BRYFZqbBRYAGxFfqG4ibvJx0BHKswC0AbsJB3SbvIu0Jo4SxecCDyCzNNikS/IMPAQstCmglZgT4KEwkoPcE6CvAG4GhgsMlE/GQBWJEW+k/QWuSgyDqyJk3gJ8GQGiGnlibgGYG0GyISVB6KSX5UBElGlMyz5i4HRDBCIKmPAYi+SXmeBeqAbOMVngHLADXkfM4FLgNk++nEhB+xGNmC9QC3wcIBNHzAX+NU0yA6CR/YzF7s5wIvAiIG9VoaAp5BTpR0WcMDA/i1T8isME3rQx0cL8KaLzU/AJ8A2YEOeUBfwMrAd+BT5tZx2G5Gn0gubDHO+Moh8jUcCbrI8yBmwDLgXWArUGegXMAO4HLgfs0PPXYY5HwCq/BzdZ+goB1yqIJQ0bsU873u8nFQBfygcLUyCSUhci3neh4DKgqFlc7ISmKII6veGSBvTFLonAzcWPtgH4Hpl0CxVZtqU+sdwnY/+tbQrfL6x41v0+c+zO3haaTyKFDyzguXoB2DCYekbpfGaZPmEwjPoOPQUDOuVhgexraIZQh36Yk29BbQrAz0OHIkn51jRBzyvtLnQAs5SGm1W6qeJLUr9NgtdWXkvcmWVVXyE1AVN0WZx7OnKD726fFLHCLBfod9sAScpDPp0+RQFmhynWBy9oTXBX8pkioFBhW6VdgDKlckUA5MVupUWUjMzRbUymWKgRqE7aqF7rE9XJlMMNCh0By2gX2HQhL7RIU3UojvS91voXhvlpFP5DYsLlPr7LOBHpdFSpX6a0Jbp9lnAV0qjq5hYSMkKypEirAZfgtT2tGfpK+LIOGZ0ouexAGQfMKw07CVbe4JapNip4TCEdLoAZjdBTnkhcVpmKAXeRp//druTMI9PDunNSavZ0g2lwEsueZnILXZHdYRveNqM7tYnLjQC74fIN4dM+alOh1tCOssh828ltjmVIKqBO4jWq/Sqm+NFHsobkcuERuAmpCji5fh3YB2yuh4fI+kKYAmwHil4hCVeEM8N024X5YMOg8nA6wZBBpAe3y5k4EoVhCuB1cBzyDV8nNftH/oFXuJhNArcadMrQ9cheruCfAHrYiRtl/agwFt9jG+z6U0HfjMI2EO4nWMF5lf1kea+E014z7MR4Fyb7mKC3x6r1NSPoktBLkj6gdNMA9/s42ibQ7cd7xaVMeA8DWMHlvnkoZXrNIFLgDd8nM136E8CrgGeRR6z9cjCN10T1AXn++QQ+6PvRDXwtYfDd0hnB9joEV8je9DVCSegGe+FaHVYpwqc4RHbVPYTQxlvNt6tM2tJtk+/wSOuifQh/YuxYA7SZOgW6AfgbuSK7QSbTRnSuRGleHKmR8wg2UuM5O3JmHRiHEbOBmP5z1GekCaDeE7pBk6NENMXlcBryoSiFE5alLE2RIxnhBLkLH3EMCnNzZMTMw1jHEL+zZIqGnBvh3WKb2dmAFoDfI8jp9Vi1CP+RQfwBd5Jaq6qnGjz8bsD2ShlBh1IR3Zh8csh0yTKTdI0Jh6Fh5DG6rmRMrUhid3cDOTuoBFZMHdG9HcZchnTDbyC/Mn6f8SFfwBeJUUwW5QKrgAAAABJRU5ErkJggg=="/>
+    </g>
+    <g id="ov04-icon-gl">
+      <image width="15" height="15" href="data:image/png;base64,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"/>
+    </g>
+    <g id="ov04-ic-folder">
+      <path d="M2 4.5V9.1L2.92 7.5C3.46 6.57 4.45 6 5.52 6H11.91C11.71 5.42 11.15 5 10.5 5H7C6.87 5 6.74 4.95 6.65 4.85L4.94 3.15C4.85 3.05 4.72 3 4.59 3H3.5C2.67 3 2 3.67 2 4.5ZM7.07 14H3.5C2.12 14 1 12.88 1 11.5V4.5C1 3.12 2.12 2 3.5 2H4.59C4.98 2 5.37 2.16 5.65 2.44L7.21 4H10.5C11.72 4 12.74 4.88 12.96 6.04C14.61 6.34 15.54 8.22 14.66 9.75L13.08 12.5C12.54 13.42 11.55 14 10.48 14H7.07ZM5.52 7C4.81 7 4.15 7.38 3.79 8L2.2 10.75C1.63 11.75 2.35 13 3.5 13H10.48C11.19 13 11.85 12.61 12.21 12L13.8 9.25C14.37 8.25 13.65 7 12.5 7H5.52Z"/>
+    </g>
+    <g id="ov04-ic-link">
+      <path d="M9.5 4H10.5C12.43 4 14 5.57 14 7.5C14 9.37 12.54 10.9 10.69 10.99L9.5 11C9.22 11 9 10.78 9 10.5C9 10.22 9.22 10 9.5 10H10.5C11.88 10 13 8.88 13 7.5C13 6.12 11.88 5 10.5 5H9.5C9.22 5 9 4.78 9 4.5C9 4.22 9.22 4 9.5 4ZM5.5 4H6.5C6.78 4 7 4.22 7 4.5C7 4.78 6.78 5 6.5 5H5.5C4.12 5 3 6.12 3 7.5C3 8.88 4.12 10 5.5 10H6.5C6.78 10 7 10.22 7 10.5C7 10.78 6.78 11 6.5 11H5.5C3.57 11 2 9.43 2 7.5C2 5.57 3.57 4 5.5 4ZM5.5 7H10.5C10.78 7 11 7.22 11 7.5C11 7.78 10.78 8 10.5 8H5.5C5.22 8 5 7.78 5 7.5C5 7.22 5.22 7 5.5 7Z"/>
+    </g>
+    <g id="ov04-ic-plus">
+      <path d="M4.85 4.85C4.65 5.05 4.35 5.05 4.15 4.85C3.95 4.65 3.95 4.35 4.15 4.15L7.15 1.15C7.35 0.95 7.65 0.95 7.85 1.15L10.85 4.15C11.05 4.35 11.05 4.65 10.85 4.85C10.65 5.05 10.35 5.05 10.15 4.85L8 2.71V9.5C8 9.78 7.78 10 7.5 10C7.22 10 7 9.78 7 9.5V2.71L4.85 4.85ZM9.95 13H12.5C12.78 13 13 13.22 13 13.5C13 13.78 12.78 14 12.5 14H9.95C9.72 15.14 8.71 16 7.5 16C6.29 16 5.28 15.14 5.05 14H2.5C2.22 14 2 13.78 2 13.5C2 13.22 2.22 13 2.5 13H5.05C5.28 11.86 6.29 11 7.5 11C8.71 11 9.72 11.86 9.95 13Z"/>
+    </g>
+    <g id="ov04-ic-bookmark">
+      <path d="M3.78 13.92C3.45 14.14 3 13.9 3 13.5V4.01C3 2.91 3.9 2.01 5 2.01L11 2C12.1 2 13 2.89 13 4V13.5C13 13.9 12.56 14.14 12.22 13.92L8 11.1L3.78 13.92ZM12 4C11.94 3.39 11.51 3 11 3L5 3.01C4.45 3.01 4 3.46 4 4.01V12.57L7.72 10.08C7.89 9.97 8.11 9.97 8.28 10.08L12 12.57V4Z"/>
+    </g>
+    <g id="ov04-ic-readme">
+      <path d="M2.5 2C1.67 2 1 2.67 1 3.5V12.5C1 13.33 1.67 14 2.5 14H6C6.82 14 7.54 13.61 8 13C8.46 13.61 9.18 14 10 14H13.5C14.33 14 15 13.33 15 12.5V3.5C15 2.67 14.33 2 13.5 2H10C9.18 2 8.46 2.39 8 3C7.54 2.39 6.82 2 6 2H2.5ZM7.5 4.5V11.5C7.5 12.33 6.83 13 6 13H2.5C2.22 13 2 12.78 2 12.5V3.5C2 3.22 2.22 3 2.5 3H6C6.83 3 7.5 3.67 7.5 4.5ZM8.5 11.5V4.5C8.5 3.67 9.17 3 10 3H13.5C13.78 3 14 3.22 14 3.5V12.5C14 12.78 13.78 13 13.5 13H10C9.17 13 8.5 12.33 8.5 11.5Z"/>
+    </g>
+    <g id="ov04-ic-ext">
+      <path d="M15 9.5V12.5C15 13.88 13.88 15 12.5 15H3.5C2.12 15 1 13.88 1 12.5V3.5C1 2.12 2.12 1 3.5 1H6.5C6.78 1 7 1.22 7 1.5C7 1.78 6.78 2 6.5 2H3.5C2.67 2 2 2.67 2 3.5V12.5C2 13.33 2.67 14 3.5 14H12.5C13.33 14 14 13.33 14 12.5V9.5C14 9.22 14.22 9 14.5 9C14.78 9 15 9.22 15 9.5ZM14.5 1H9.5C9.22 1 9 1.22 9 1.5C9 1.78 9.22 2 9.5 2H13.29L9.15 6.15C8.95 6.34 8.95 6.66 9.15 6.85C9.34 7.05 9.66 7.05 9.86 6.85L14 2.71V6.5C14 6.78 14.23 7 14.5 7C14.78 7 15 6.78 15 6.5V1.5C15 1.22 14.78 1 14.5 1Z"/>
+    </g>
+    <g id="ov04-ic-update">
+      <path d="M14 3.5V6.5C14 6.78 13.78 7 13.5 7H10.5C10.22 7 10 6.78 10 6.5C10 6.22 10.22 6 10.5 6H12.58C11.78 4.17 10.01 3 8 3C5.78 3 3.8 4.5 3.19 6.64C3.11 6.9 2.84 7.05 2.57 6.98C2.3 6.9 2.15 6.63 2.23 6.36C2.96 3.79 5.33 2 8 2C10.05 2 11.91 3.02 13 4.69V3.5C13 3.22 13.22 3 13.5 3C13.78 3 14 3.22 14 3.5ZM13.42 9.02C13.69 9.1 13.84 9.38 13.76 9.65C13.03 12.22 10.66 14.01 7.99 14.01C5.94 14.01 4.08 12.98 2.99 11.32V12.51C2.99 12.79 2.77 13.01 2.49 13.01C2.21 13.01 1.99 12.79 1.99 12.51V9.51C1.99 9.23 2.21 9.01 2.49 9.01H5.49C5.77 9.01 5.99 9.23 5.99 9.51C5.99 9.79 5.77 10.01 5.49 10.01H3.41C4.21 11.84 5.98 13.01 7.99 13.01C10.22 13.01 12.19 11.51 12.8 9.37C12.88 9.1 13.16 8.95 13.42 9.02Z"/>
+    </g>
+    <g id="ov04-ic-lock">
+      <path d="M8 9C8.55 9 9 9.45 9 10C9 10.55 8.55 11 8 11C7.45 11 7 10.55 7 10C7 9.45 7.45 9 8 9Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M8 1C9.65 1 11 2.35 11 4V6H12C13.1 6 14 6.9 14 8V13C14 14.1 13.1 15 12 15H4C2.9 15 2 14.1 2 13V8C2 6.9 2.9 6 4 6H5V4C5 2.35 6.35 1 8 1ZM4 7C3.45 7 3 7.45 3 8V13C3 13.55 3.45 14 4 14H12C12.55 14 13 13.55 13 13V8C13 7.45 12.55 7 12 7H4ZM8 2C6.9 2 6 2.9 6 4V6H10V4C10 2.9 9.1 2 8 2Z"/>
+    </g>
+    <g id="ov04-ic-star">
+      <path d="M11.93 15C11.77 15 11.63 14.96 11.48 14.89L8 13.06L4.52 14.89C4.13 15.09 3.62 14.99 3.34 14.66C3.16 14.44 3.08 14.16 3.13 13.88L3.8 10L0.98 7.25C0.71 7 0.62 6.63 0.74 6.28C0.85 5.92 1.14 5.68 1.51 5.63L5.4 5.06L7.14 1.53C7.47 0.86 8.53 0.86 8.86 1.53L10.6 5.06L14.49 5.63C14.86 5.68 15.15 5.92 15.26 6.27C15.38 6.63 15.29 7 15.02 7.25L12.2 10L12.87 13.88C12.92 14.16 12.84 14.44 12.66 14.65C12.48 14.87 12.2 15 11.93 15ZM7.96 1.97L6.07 5.97L1.65 6.62L4.87 9.65L4.12 14.05L8 11.93L11.89 13.97L11.13 9.65L14.32 6.54L9.93 5.97L7.96 1.97Z"/>
+    </g>
+  </defs>
+  <rect x="1" y="1" width="1038" height="714" rx="8" fill="#121417" stroke="#383c42"/>
+
+  <!-- VS Code Window Shell (x=16..556, w=540) -->
+  <rect x="16" y="16" width="540" height="684" rx="6" fill="#181818" stroke="#3c3c3c"/>
+  <rect x="17" y="17" width="538" height="30" rx="5" fill="#222222"/>
+  <text x="286" y="36" text-anchor="middle" class="xs muted">ate-bench-app — Visual Studio Code</text>
+  <line x1="16" y1="47" x2="556" y2="47" stroke="#2b2b2b"/>
+
+  <!-- Sidebar Header -->
+  <rect x="17" y="48" width="538" height="32" fill="#181818"/>
+  <text x="28" y="69" class="xs bold bright">CSM 模块：已登录: KivenJia · GitLab @Kiven</text>
+  <use href="#ov04-ic-update" x="498" y="56" fill="#cccccc"/>
+  <text x="528" y="69" class="sm muted">···</text>
+  <line x1="16" y1="80" x2="556" y2="80" stroke="#2b2b2b"/>
+
+  <!-- Search + Scope Pills -->
+  <rect x="28" y="90" width="516" height="26" rx="4" fill="#2b2b2b" stroke="#3c3c3c"/>
+  <text x="40" y="107" class="sm muted">搜索模块</text>
+
+  <text x="28" y="134" class="xs muted">已应用 2 个 | 3 个工作区项 | 24 个目录项 | 已选 0 个</text>
+  <rect x="28" y="143" width="46" height="22" rx="11" class="pill-active"/>
+  <text x="51" y="158" text-anchor="middle" class="xs bright bold">全部</text>
+  <rect x="80" y="143" width="56" height="22" rx="11" class="pill"/>
+  <text x="108" y="158" text-anchor="middle" class="xs muted">工作区</text>
+  <rect x="142" y="143" width="58" height="22" rx="11" class="pill"/>
+  <text x="171" y="158" text-anchor="middle" class="xs muted">GitHub</text>
+  <rect x="206" y="143" width="56" height="22" rx="11" class="pill"/>
+  <text x="234" y="158" text-anchor="middle" class="xs muted">GitLab</text>
+
+  <!-- WORKSPACE SECTION -->
+  <text x="28" y="186" class="sec-hdr">工作区</text>
+  <text x="544" y="186" text-anchor="end" class="xs muted">已管理 2 个 | 未管理 1 个 ▾</text>
+
+  <!-- Card 1: Unmanaged local folder with Create Online Repository action + Context menu -->
+  <rect x="28" y="196" width="516" height="122" rx="5" class="card-hover"/>
+  <rect x="28" y="196" width="3" height="122" rx="1.5" fill="#cca700"/>
+  <text x="42" y="218" class="md bold bright">custom-fixture-io</text>
+  <text x="42" y="236" class="xs muted">csm/custom-fixture-io</text>
+
+  <!-- Highlight Region UI-04-00 on "+" publish icon & context menu -->
+  <use href="#ov04-ic-folder" x="444" y="204" fill="#cccccc"/>
+  <use href="#ov04-ic-link" x="468" y="204" fill="#cccccc"/>
+  <rect x="488" y="200" width="24" height="24" rx="4" fill="#04395e" stroke="#3794ff" stroke-width="1.5"/>
+  <use href="#ov04-ic-plus" x="492" y="204" fill="#ffffff"/>
+  <use href="#ov04-ic-bookmark" x="518" y="204" fill="#cccccc"/>
+
+  <text x="42" y="258" class="xs muted">在模块根目录下发现本地模块文件夹，尚未纳入管理。</text>
+  <rect x="42" y="274" width="50" height="18" rx="9" class="badge-lv"/>
+  <text x="67" y="287" text-anchor="middle" class="xs" fill="#4daafc">lv2020</text>
+  <rect x="98" y="274" width="50" height="18" rx="9" class="badge"/>
+  <text x="123" y="287" text-anchor="middle" class="xs muted">未管理</text>
+
+  <!-- Context Menu Overlay for UI-04-00 -->
+  <rect x="336" y="228" width="202" height="86" rx="5" fill="#252526" stroke="#3794ff" stroke-width="1.5"/>
+  <text x="350" y="248" class="xs bright">打开目录</text>
+  <text x="350" y="268" class="xs bright">关联在线仓库</text>
+  <rect x="340" y="274" width="194" height="20" rx="3" fill="#04395e"/>
+  <text x="350" y="288" class="xs bold" fill="#ffffff">创建在线仓库</text>
+  <text x="350" y="306" class="xs bright">记录为本地模块</text>
+
+  <!-- Card 2: Published local folder upgraded to Managed GitLab Submodule (UI-04-02) -->
+  <rect x="26" y="326" width="520" height="118" rx="6" class="region"/>
+  <rect x="30" y="330" width="512" height="110" rx="5" class="card"/>
+  <rect x="30" y="330" width="3" height="110" rx="1.5" fill="#2ea043"/>
+  <use href="#ov04-icon-gl" x="42" y="341"/>
+  <text x="64" y="353" class="md bold bright">csm-modsets-chassis</text>
+  <text x="42" y="371" class="xs muted">@adgccs · 路径: csm/csm-modsets-chassis</text>
+  <use href="#ov04-ic-folder" x="434" y="340" fill="#cccccc"/>
+  <use href="#ov04-ic-readme" x="458" y="340" fill="#cccccc"/>
+  <use href="#ov04-ic-ext" x="482" y="340" fill="#cccccc"/>
+  <use href="#ov04-ic-update" x="504" y="340" fill="#cccccc"/>
+  <use href="#ov04-ic-lock" x="524" y="340" fill="#cccccc"/>
+
+  <rect x="42" y="384" width="50" height="18" rx="9" class="badge-lv"/>
+  <text x="67" y="397" text-anchor="middle" class="xs" fill="#4daafc">lv2020</text>
+  <rect x="98" y="384" width="50" height="18" rx="9" class="badge-app"/>
+  <text x="123" y="397" text-anchor="middle" class="xs" fill="#56d364">已管理</text>
+  <rect x="154" y="384" width="50" height="18" rx="9" class="badge"/>
+  <text x="179" y="397" text-anchor="middle" class="xs muted">已锁定</text>
+  <rect x="210" y="384" width="50" height="18" rx="9" class="badge-sub"/>
+  <text x="235" y="397" text-anchor="middle" class="xs" fill="#d299ff">子模块</text>
+  <rect x="266" y="384" width="42" height="18" rx="9" class="badge-priv"/>
+  <text x="287" y="397" text-anchor="middle" class="xs" fill="#e3b341">内部</text>
+  <rect x="314" y="384" width="66" height="18" rx="9" class="badge-ver"/>
+  <text x="347" y="397" text-anchor="middle" class="xs" fill="#75beff">9f31c08</text>
+  <rect x="386" y="384" width="76" height="18" rx="9" class="badge"/>
+  <text x="424" y="397" text-anchor="middle" class="xs muted">分支: main</text>
+  <text x="42" y="424" class="xs muted">发布至 http://dx4600-dfb2.local:34387/adgccs/csm-modsets-chassis 并自动转为子模块</text>
+
+  <!-- CATALOG SECTION -->
+  <text x="28" y="468" class="sec-hdr">目录</text>
+  <text x="544" y="468" text-anchor="end" class="xs muted">21 GitHub · 4 GitLab</text>
+
+  <!-- Card 3: GitLab Catalog Card with Remote LabVIEW Version Badge (UI-04-01) -->
+  <rect x="26" y="478" width="520" height="122" rx="6" class="region"/>
+  <rect x="30" y="482" width="512" height="114" rx="5" class="card"/>
+  <use href="#ov04-icon-gl" x="42" y="494"/>
+  <text x="64" y="506" class="md bold bright">csm-modsets-daqmx</text>
+  <text x="42" y="524" class="xs muted">@adgccs</text>
+  <use href="#ov04-ic-star" x="470" y="493" fill="#cccccc"/>
+  <use href="#ov04-ic-ext" x="496" y="493" fill="#cccccc"/>
+  <use href="#ov04-ic-readme" x="520" y="493" fill="#cccccc"/>
+  <text x="42" y="544" class="xs bright">基于 CSM 框架的 NI-DAQmx 采集模块示例仓库。</text>
+
+  <!-- Highlighted lv2020 badge on GitLab online card -->
+  <rect x="40" y="556" width="58" height="22" rx="11" fill="#04395e" stroke="#3794ff" stroke-width="1.6"/>
+  <text x="69" y="571" text-anchor="middle" class="xs bold" fill="#8cc8ff">lv2020</text>
+  <rect x="104" y="558" width="42" height="18" rx="9" class="badge-priv"/>
+  <text x="125" y="571" text-anchor="middle" class="xs" fill="#e3b341">私有</text>
+  <rect x="152" y="558" width="76" height="18" rx="9" class="badge"/>
+  <text x="190" y="571" text-anchor="middle" class="xs muted">分支: main</text>
+  <text x="530" y="571" text-anchor="end" class="xs muted">更新于 20 天前</text>
+
+  <!-- Card 4: Peer GitHub Catalog Card for visual parity -->
+  <rect x="28" y="610" width="516" height="78" rx="5" class="card"/>
+  <use href="#ov04-icon-gh" x="42" y="622"/>
+  <text x="64" y="634" class="md bold bright">CSM-ModSets-DAQmx</text>
+  <text x="230" y="634" class="xs muted">@NEVSTOP-LAB</text>
+  <rect x="42" y="652" width="50" height="18" rx="9" class="badge-lv"/>
+  <text x="67" y="665" text-anchor="middle" class="xs" fill="#4daafc">lv2020</text>
+  <rect x="98" y="652" width="42" height="18" rx="9" class="badge-priv"/>
+  <text x="119" y="665" text-anchor="middle" class="xs" fill="#e3b341">私有</text>
+  <rect x="146" y="652" width="76" height="18" rx="9" class="badge"/>
+  <text x="184" y="665" text-anchor="middle" class="xs muted">分支: main</text>
+
+  <!-- Leaders & Callouts on the Right (x=592..1020) -->
+  <path d="M538 284 H592" class="leader"/>
+  <circle cx="538" cy="284" r="3" fill="#3794ff"/>
+
+  <path d="M546 385 H592" class="leader"/>
+  <circle cx="546" cy="385" r="3" fill="#3794ff"/>
+
+  <path d="M546 540 H592" class="leader"/>
+  <circle cx="546" cy="540" r="3" fill="#3794ff"/>
+
+  <!-- Callout UI-04-00 -->
+  <g>
+    <rect x="592" y="176" width="428" height="134" rx="6" class="callout-box"/>
+    <rect x="606" y="190" width="76" height="22" rx="4" class="callout-id"/>
+    <text x="644" y="205" text-anchor="middle" class="callout-tag">UI-04-00</text>
+    <text x="692" y="206" class="callout-title">统一「创建在线仓库」入口与登录门控</text>
+    <text x="606" y="234" class="callout-desc">未管理目录与 local 模块右上角图标及右键菜单统一升级为</text>
+    <text x="606" y="254" class="callout-desc">「创建在线仓库」；只要 GitHub 或 GitLab 任一在线即启用</text>
+    <text x="606" y="274" class="callout-desc">（不再因仅登录 GitLab 而隐藏按钮或提示登录 GitHub）。</text>
+    <text x="606" y="294" class="callout-desc">单平台在线直入对应向导，双平台在线先选目标平台。</text>
+  </g>
+
+  <!-- Callout UI-04-02 -->
+  <g>
+    <rect x="592" y="330" width="428" height="134" rx="6" class="callout-box"/>
+    <rect x="606" y="344" width="76" height="22" rx="4" class="callout-id"/>
+    <text x="644" y="359" text-anchor="middle" class="callout-tag">UI-04-02</text>
+    <text x="692" y="360" class="callout-title">一键建仓推送并原地升级为已管理模块</text>
+    <text x="606" y="388" class="callout-desc">调用 POST /api/v4/projects 建仓（对齐 NAS 端口与主题）→</text>
+    <text x="606" y="408" class="callout-desc">初始化 Git 提交并同源 oauth2 推送 → Git 工作区自动转为</text>
+    <text x="606" y="428" class="callout-desc">受管理的 GitLab 子模块（非 Git 工作区记为 copy），原 local</text>
+    <text x="606" y="448" class="callout-desc">记录自动清理并刷新 GitLab 在线目录。</text>
+  </g>
+
+  <!-- Callout UI-04-01 -->
+  <g>
+    <rect x="592" y="484" width="428" height="138" rx="6" class="callout-box"/>
+    <rect x="606" y="498" width="76" height="22" rx="4" class="callout-id"/>
+    <text x="644" y="513" text-anchor="middle" class="callout-tag">UI-04-01</text>
+    <text x="692" y="514" class="callout-title">GitLab 在线卡片补齐 LabVIEW 版本标签</text>
+    <text x="606" y="542" class="callout-desc">对齐 GitHub 两级机制：① 优先提取仓库 Topic 版本；</text>
+    <text x="606" y="562" class="callout-desc">② 无版本 Topic 时后台调 /repository/tree 与 Raw 接口，</text>
+    <text x="606" y="582" class="callout-desc">按 DEV ENVIRONMENT* → .lvproj → .lvlib 解析 LVVersion</text>
+    <text x="606" y="602" class="callout-desc">写入持久化缓存（仅需 read_api 权限，单批限流 10 个）。</text>
+  </g>
+</svg>

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="356" viewBox="0 0 880 356" role="img" aria-labelledby="rm02-title rm02-desc">
+  <title id="rm02-title">GitLab README 内置预览与权限异常提示</title>
+  <desc id="rm02-desc">UI-02-10 标注编辑区内置 Markdown 预览与相对图片缓存渲染，UI-02-11 标注缺少 read_api 权限时的侧边栏通知横幅。</desc>
+  <style>    text { font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; fill: #cccccc; font-size: 13px; }
+    .muted { fill: #9d9d9d; }
+    .bright { fill: #e4e4e4; }
+    .xs { font-size: 11px; }
+    .sm { font-size: 12px; }
+    .md { font-size: 13px; }
+    .lg { font-size: 15px; }
+    .bold { font-weight: 600; }
+    .sec-hdr { font-size: 12px; font-weight: 700; fill: #9d9d9d; letter-spacing: 0.04em; }
+    .card { fill: #202020; stroke: #2b2b2b; stroke-width: 1; }
+    .card-hover { fill: #26292a; stroke: #3c3c3c; stroke-width: 1; }
+    .pill { fill: transparent; stroke: #3c3c3c; stroke-width: 1; }
+    .pill-active { fill: #202020; stroke: #0078d4; stroke-width: 1.4; }
+    .badge { fill: transparent; stroke: #3c3c3c; stroke-width: 1; }
+    .badge-lv { fill: transparent; stroke: #0078d4; stroke-width: 1; }
+    .badge-priv { fill: transparent; stroke: #b89500; stroke-width: 1; }
+    .badge-app { fill: transparent; stroke: rgba(46,160,67,0.45); stroke-width: 1; }
+    .badge-sub { fill: transparent; stroke: rgba(188,63,188,0.5); stroke-width: 1; }
+    .badge-ver { fill: transparent; stroke: #3794ff; stroke-width: 1; }
+    .region { fill: rgba(55,148,255,0.04); stroke: #3794ff; stroke-width: 1.75; }
+    .leader { fill: none; stroke: #3794ff; stroke-width: 1.75; }
+    .callout-box { fill: #1e2227; stroke: #3d4b5c; stroke-width: 1.2; }
+    .callout-id { fill: #0d3a5c; stroke: #3794ff; stroke-width: 1; }
+    .callout-tag { fill: #8cc8ff; font-size: 12px; font-weight: 700; }
+    .callout-title { fill: #e8eaed; font-size: 13px; font-weight: 600; }
+    .callout-desc { fill: #b0b8c2; font-size: 12px; }</style>
+  <rect x="1" y="1" width="878" height="354" rx="8" fill="#121417" stroke="#383c42"/>
+
+  <rect x="20" y="18" width="510" height="178" rx="6" fill="#181818" stroke="#3c3c3c"/>
+  <rect x="21" y="19" width="508" height="30" rx="5" fill="#222222"/>
+  <rect x="21" y="19" width="228" height="30" fill="#181818"/>
+  <line x1="21" y1="19" x2="249" y2="19" stroke="#0078d4" stroke-width="2"/>
+  <text x="34" y="38" class="xs bright">预览 sensor-driver/README.md   ×</text>
+
+  <rect x="32" y="58" width="486" height="126" rx="5" class="region"/>
+  <text x="46" y="82" class="lg bright bold">sensor-driver（GitLab 私有模块）</text>
+  <text x="46" y="104" class="sm muted">通过 Repository Files API 读取默认分支原文；相对图片落盘缓存后展示：</text>
+  <rect x="46" y="114" width="290" height="56" rx="4" fill="#22252a" stroke="#3c3c3c"/>
+  <rect x="62" y="127" width="68" height="30" rx="3" fill="#2c333d" stroke="#3794ff"/>
+  <text x="96" y="146" text-anchor="middle" class="xs bright">PXI Chassis</text>
+  <path d="M130 142h46" stroke="#3794ff" stroke-width="1.6"/>
+  <rect x="176" y="127" width="84" height="30" rx="3" fill="#2c333d" stroke="#2ea043"/>
+  <text x="218" y="146" text-anchor="middle" class="xs bright">LabVIEW CSM</text>
+  <text x="350" y="146" class="xs muted">./docs/wiring.png ✓</text>
+
+  <!-- Sidebar Notice Banner on 403 insufficient_scope -->
+  <rect x="20" y="212" width="510" height="126" rx="6" fill="#181818" stroke="#3c3c3c"/>
+  <text x="34" y="234" class="xs muted bold">异常态：仅含 read_user 的令牌访问目录或私有 README（HTTP 403）</text>
+  <rect x="32" y="244" width="486" height="80" rx="6" fill="rgba(0,120,212,0.12)" stroke="#3794ff" stroke-width="1.75"/>
+  <text x="46" y="268" class="md bright bold">目录刷新失败（GitLab）</text>
+  <text x="46" y="290" class="sm muted">GitLab 拒绝访问（403）：请确认令牌已勾选 read_api 权限。</text>
+  <rect x="418" y="274" width="86" height="28" rx="4" fill="#202020" stroke="#454545"/>
+  <text x="461" y="292" text-anchor="middle" class="sm bright">管理登录</text>
+
+  <!-- Leaders -->
+  <path d="M518 120 H580" class="leader"/>
+  <circle cx="518" cy="120" r="3" fill="#3794ff"/>
+  <path d="M518 284 H580" class="leader"/>
+  <circle cx="518" cy="284" r="3" fill="#3794ff"/>
+
+  <g>
+    <rect x="580" y="56" width="280" height="116" rx="6" class="callout-box"/>
+    <rect x="592" y="68" width="74" height="22" rx="4" class="callout-id"/>
+    <text x="629" y="83" text-anchor="middle" class="callout-tag">UI-02-10</text>
+    <text x="674" y="84" class="callout-title">编辑区内置预览与图片</text>
+    <text x="594" y="112" class="callout-desc">点击卡片书本图标调用 markdown.showPreview；</text>
+    <text x="594" y="131" class="callout-desc">同项目相对路径图片下载至本地缓存目录，</text>
+    <text x="594" y="150" class="callout-desc">避免裂图且绝不在链接中拼接 PAT。</text>
+  </g>
+  <g>
+    <rect x="580" y="220" width="280" height="116" rx="6" class="callout-box"/>
+    <rect x="592" y="232" width="74" height="22" rx="4" class="callout-id"/>
+    <text x="629" y="247" text-anchor="middle" class="callout-tag">UI-02-11</text>
+    <text x="674" y="248" class="callout-title">权限与空目录精准区分</text>
+    <text x="594" y="276" class="callout-desc">缺少 read_api 权限时在顶部 .notice 横幅</text>
+    <text x="594" y="295" class="callout-desc">明确指出原因并提供「管理登录」入口，</text>
+    <text x="594" y="314" class="callout-desc">不将权限失败误展示为「无模块」。</text>
+  </g>
+</svg>

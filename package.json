@@ -35,6 +35,7 @@
 		"onCommand:csmModules.initializeWorkspace",
 		"onCommand:csmModules.login",
 		"onCommand:csmModules.logout",
+		"onCommand:csmModules.manageAccounts",
 		"onCommand:csmModules.refresh",
 		"onCommand:csmModules.openReadme",
 		"onCommand:csmModules.applyToWorkspace",
@@ -54,6 +55,11 @@
 				"command": "csmModules.logout",
 				"title": "%commands.logout.title%",
 				"icon": "$(sign-out)"
+			},
+			{
+				"command": "csmModules.manageAccounts",
+				"title": "%commands.manageAccounts.title%",
+				"category": "%csmModules.title%"
 			},
 			{
 				"command": "csmModules.refresh",
@@ -126,6 +132,11 @@
 			{
 				"command": "csmModules.contextOpenRepository",
 				"title": "%commands.contextOpenRepository.title%",
+				"icon": "$(link-external)"
+			},
+			{
+				"command": "csmModules.contextOpenGitLabRepository",
+				"title": "%commands.contextOpenGitLabRepository.title%",
 				"icon": "$(link-external)"
 			},
 			{
@@ -250,6 +261,11 @@
 					"command": "csmModules.logout",
 					"when": "view == csmModules.view && csmModules.signedIn",
 					"group": "navigation@4"
+				},
+				{
+					"command": "csmModules.manageAccounts",
+					"when": "view == csmModules.view",
+					"group": "accounts"
 				}
 			],
 			"view/item/context": [
@@ -282,7 +298,12 @@
 				},
 				{
 					"command": "csmModules.contextOpenRepository",
-					"when": "webviewId == csmModules.view && webviewSection == moduleCard",
+					"when": "webviewId == csmModules.view && webviewSection == moduleCard && moduleProvider != gitlab",
+					"group": "2_open@1"
+				},
+				{
+					"command": "csmModules.contextOpenGitLabRepository",
+					"when": "webviewId == csmModules.view && webviewSection == moduleCard && moduleProvider == gitlab",
 					"group": "2_open@1"
 				},
 				{
@@ -317,7 +338,12 @@
 				},
 				{
 					"command": "csmModules.contextOpenRepository",
-					"when": "webviewId == csmModules.view && webviewSection == workspaceCard && workspaceCardKind == managed && moduleKey",
+					"when": "webviewId == csmModules.view && webviewSection == workspaceCard && workspaceCardKind == managed && moduleKey && moduleProvider != gitlab",
+					"group": "1_actions@2"
+				},
+				{
+					"command": "csmModules.contextOpenGitLabRepository",
+					"when": "webviewId == csmModules.view && webviewSection == workspaceCard && workspaceCardKind == managed && moduleKey && moduleProvider == gitlab",
 					"group": "1_actions@2"
 				},
 				{
@@ -332,7 +358,7 @@
 				},
 				{
 					"command": "csmModules.contextCreateLocalRepository",
-					"when": "webviewId == csmModules.view && webviewSection == workspaceCard && workspaceCardKind == unmanaged && signedIn",
+					"when": "webviewId == csmModules.view && webviewSection == workspaceCard && workspaceCardKind == unmanaged && canCreateRepository",
 					"group": "1_actions@3"
 				},
 				{
@@ -367,7 +393,7 @@
 				},
 				{
 					"command": "csmModules.contextCreateLocalRepository",
-					"when": "webviewId == csmModules.view && webviewSection == workspaceCard && workspaceCardKind == local && signedIn",
+					"when": "webviewId == csmModules.view && webviewSection == workspaceCard && workspaceCardKind == local && canCreateRepository",
 					"group": "1_actions@2"
 				},
 				{
@@ -434,6 +460,10 @@
 				},
 				{
 					"command": "csmModules.contextOpenRepository",
+					"when": "false"
+				},
+				{
+					"command": "csmModules.contextOpenGitLabRepository",
 					"when": "false"
 				},
 				{
@@ -942,7 +972,8 @@
 		"pretest": "npm run compile-tests && npm run compile && npm run lint",
 		"check-types": "tsc --noEmit",
 		"lint": "eslint --config scripts/eslint.config.mjs src",
-		"test": "vscode-test --config scripts/vscode-test.config.mjs"
+		"test": "vscode-test --config scripts/vscode-test.config.mjs",
+		"test:gitlab-e2e": "node scripts/run-gitlab-live-e2e.mjs"
 	},
 	"devDependencies": {
 		"@types/js-yaml": "^4.0.9",

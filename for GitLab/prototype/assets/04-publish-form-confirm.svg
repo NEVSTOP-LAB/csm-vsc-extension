@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="476" viewBox="0 0 900 476" role="img" aria-labelledby="fc04-title fc04-desc">
+  <title id="fc04-title">创建 GitLab 仓库表单参数（含内部可见性与 csm-modsets 主题）及模态确认</title>
+  <desc id="fc04-desc">UI-04-05 标注保留切窗焦点的名称/描述/三态可见性/默认主题表单，UI-04-06 标注执行远端建仓与初始推送前的模态确认框。</desc>
+  <style>    text { font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; fill: #cccccc; font-size: 13px; }
+    .muted { fill: #9d9d9d; }
+    .bright { fill: #e4e4e4; }
+    .xs { font-size: 11px; }
+    .sm { font-size: 12px; }
+    .md { font-size: 13px; }
+    .bold { font-weight: 600; }
+    .region { fill: rgba(55,148,255,0.05); stroke: #3794ff; stroke-width: 1.75; }
+    .leader { fill: none; stroke: #3794ff; stroke-width: 1.75; }
+    .callout-box { fill: #1e2227; stroke: #3d4b5c; stroke-width: 1.2; }
+    .callout-id { fill: #0d3a5c; stroke: #3794ff; stroke-width: 1; }
+    .callout-tag { fill: #8cc8ff; font-size: 12px; font-weight: 700; }
+    .callout-title { fill: #e8eaed; font-size: 13px; font-weight: 600; }
+    .callout-desc { fill: #b0b8c2; font-size: 12px; }</style>
+  <rect x="1" y="1" width="898" height="474" rx="8" fill="#121417" stroke="#383c42"/>
+
+  <!-- Form Steps (UI-04-05) -->
+  <rect x="20" y="18" width="524" height="268" rx="6" fill="#202020" stroke="#454545"/>
+  <text x="34" y="40" class="xs muted bold">步骤 3 ~ 6：项目名称、描述、可见性与主题（全程 ignoreFocusOut = true 切窗不丢失）</text>
+
+  <rect x="30" y="48" width="504" height="226" rx="5" class="region"/>
+
+  <!-- Name + Topics compact preview -->
+  <rect x="40" y="56" width="238" height="48" rx="4" fill="#2a2d2e" stroke="#3c3c3c"/>
+  <text x="50" y="73" class="xs muted">仓库名称（预填目录名）</text>
+  <text x="50" y="94" class="sm bold bright">custom-fixture-io</text>
+
+  <rect x="286" y="56" width="238" height="48" rx="4" fill="#2a2d2e" stroke="#0078d4"/>
+  <text x="296" y="73" class="xs muted">仓库主题（默认含小写 csm-modsets）</text>
+  <text x="296" y="94" class="sm bold bright">csm-modsets, lv2020</text>
+
+  <!-- Visibility QuickPick (3-state on self-hosted GitLab, 2-state on gitlab.com) -->
+  <text x="42" y="126" class="xs bright bold">选择 GitLab 项目可见性（自建 NAS 支持三态；gitlab.com 仅展示私有/公开）</text>
+  <rect x="40" y="134" width="484" height="40" rx="4" fill="#04395e"/>
+  <text x="52" y="153" class="sm bold" fill="#ffffff">私有 (Private)</text>
+  <text x="164" y="153" class="xs" fill="#cfe8ff">默认 · 仅项目或群组授权成员可访问</text>
+  <text x="52" y="168" class="xs" fill="#9cdcfe">对应 visibility = "private"</text>
+
+  <rect x="40" y="180" width="484" height="38" rx="4" fill="#2a2d2e"/>
+  <text x="52" y="199" class="sm bright">内部 (Internal)</text>
+  <text x="164" y="199" class="xs muted">当前私有 GitLab 实例内所有已登录账号可访问（visibility = "internal"）</text>
+
+  <rect x="40" y="224" width="484" height="38" rx="4" fill="#2a2d2e"/>
+  <text x="52" y="243" class="sm bright">公开 (Public)</text>
+  <text x="164" y="243" class="xs muted">无需登录即可克隆与查看（visibility = "public"）</text>
+
+  <!-- Modal Confirmation Dialog (UI-04-06) -->
+  <rect x="20" y="302" width="524" height="156" rx="6" fill="#252526" stroke="#454545"/>
+  <rect x="30" y="312" width="504" height="136" rx="5" class="region"/>
+  <circle cx="58" cy="346" r="13" fill="#cca700"/>
+  <text x="58" y="351" text-anchor="middle" class="md bold" fill="#181818">!</text>
+  <text x="84" y="340" class="md bold bright">确认创建 GitLab 仓库并发布本地目录？</text>
+  <text x="84" y="362" class="xs bright">将在 http://dx4600-dfb2.local:34387 创建「私有」项目 adgccs/custom-fixture-io，</text>
+  <text x="84" y="381" class="xs bright">把本地目录 csm/custom-fixture-io 初始推送至远端，并添加主题：csm-modsets, lv2020。</text>
+
+  <rect x="332" y="404" width="96" height="30" rx="4" fill="#0078d4"/>
+  <text x="380" y="424" text-anchor="middle" class="sm bold" fill="#ffffff">创建仓库</text>
+  <rect x="438" y="404" width="82" height="30" rx="4" fill="#313131" stroke="#454545"/>
+  <text x="479" y="424" text-anchor="middle" class="sm bright">取消</text>
+
+  <!-- Leaders -->
+  <path d="M534 160 H580" class="leader"/>
+  <circle cx="534" cy="160" r="3" fill="#3794ff"/>
+  <path d="M534 380 H580" class="leader"/>
+  <circle cx="534" cy="380" r="3" fill="#3794ff"/>
+
+  <g>
+    <rect x="580" y="72" width="300" height="170" rx="6" class="callout-box"/>
+    <rect x="594" y="86" width="74" height="22" rx="4" class="callout-id"/>
+    <text x="631" y="101" text-anchor="middle" class="callout-tag">UI-04-05</text>
+    <text x="676" y="102" class="callout-title">贴合 GitLab 规则的建仓表单</text>
+    <text x="594" y="130" class="callout-desc">• 若本地已检出 lv20xx，可保留默认小写</text>
+    <text x="594" y="150" class="callout-desc">  csm-modsets 主题，确保发布后立即可检索；</text>
+    <text x="594" y="170" class="callout-desc">• 自建实例原生提供 Private / Internal / Public</text>
+    <text x="594" y="190" class="callout-desc">  三态可见性；</text>
+    <text x="594" y="210" class="callout-desc">• 所有输入框开启 ignoreFocusOut 切窗不消失。</text>
+  </g>
+  <g>
+    <rect x="580" y="308" width="300" height="142" rx="6" class="callout-box"/>
+    <rect x="594" y="322" width="74" height="22" rx="4" class="callout-id"/>
+    <text x="631" y="337" text-anchor="middle" class="callout-tag">UI-04-06</text>
+    <text x="676" y="338" class="callout-title">明确目标实例与命名空间确认</text>
+    <text x="594" y="366" class="callout-desc">执行写操作前在模态框完整列出：目标 GitLab</text>
+    <text x="594" y="386" class="callout-desc">实例地址、可见性、群组/项目全路径、本地源</text>
+    <text x="594" y="406" class="callout-desc">目录与 topics，并检查本地 Git 提交作者身份。</text>
+  </g>
+</svg>

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="448" viewBox="0 0 900 448" role="img" aria-labelledby="po04-title po04-desc">
+  <title id="po04-title">创建在线仓库向导：目标平台选择与 GitLab 个人/多级子群组归属</title>
+  <desc id="po04-desc">UI-04-03 标注双平台同时在线时的发布目标平台选择器，UI-04-04 标注 GitLab 个人命名空间与有权限的多级群组选择器。</desc>
+  <style>    text { font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; fill: #cccccc; font-size: 13px; }
+    .muted { fill: #9d9d9d; }
+    .bright { fill: #e4e4e4; }
+    .xs { font-size: 11px; }
+    .sm { font-size: 12px; }
+    .md { font-size: 13px; }
+    .bold { font-weight: 600; }
+    .region { fill: rgba(55,148,255,0.05); stroke: #3794ff; stroke-width: 1.75; }
+    .leader { fill: none; stroke: #3794ff; stroke-width: 1.75; }
+    .callout-box { fill: #1e2227; stroke: #3d4b5c; stroke-width: 1.2; }
+    .callout-id { fill: #0d3a5c; stroke: #3794ff; stroke-width: 1; }
+    .callout-tag { fill: #8cc8ff; font-size: 12px; font-weight: 700; }
+    .callout-title { fill: #e8eaed; font-size: 13px; font-weight: 600; }
+    .callout-desc { fill: #b0b8c2; font-size: 12px; }</style>
+  <rect x="1" y="1" width="898" height="446" rx="8" fill="#121417" stroke="#383c42"/>
+
+  <!-- Step 1: Target Provider QuickPick (only shown when both GitHub & GitLab are signed in) -->
+  <rect x="20" y="18" width="524" height="184" rx="6" fill="#202020" stroke="#454545"/>
+  <text x="34" y="40" class="xs muted bold">步骤 1（仅双平台均在线时弹出；单平台在线自动直入下一步）</text>
+  <rect x="32" y="48" width="500" height="26" rx="4" fill="#313131" stroke="#0078d4"/>
+  <text x="42" y="65" class="sm muted">选择要为 csm/custom-fixture-io 创建仓库的目标平台</text>
+
+  <rect x="32" y="82" width="500" height="108" rx="4" class="region"/>
+  <text x="46" y="108" class="md bright">GitHub</text>
+  <text x="108" y="108" class="xs muted">已登录 KivenJia · 创建到个人账号或 GitHub 组织</text>
+
+  <rect x="36" y="122" width="492" height="62" rx="4" fill="#04395e"/>
+  <text x="46" y="144" class="md bold" fill="#ffffff">GitLab</text>
+  <text x="108" y="144" class="xs" fill="#cfe8ff">已登录 @Kiven · http://dx4600-dfb2.local:34387</text>
+  <text x="46" y="168" class="xs" fill="#cfe8ff">在当前连接的 GitLab 实例上创建个人或多级群组仓库并推送初始提交</text>
+
+  <!-- Step 2: GitLab Namespace (User / Nested Group) QuickPick -->
+  <rect x="20" y="218" width="524" height="210" rx="6" fill="#202020" stroke="#454545"/>
+  <text x="34" y="240" class="xs muted bold">步骤 2：选择 GitLab 仓库归属命名空间（无可用群组时自动默认个人账号）</text>
+  <rect x="32" y="248" width="500" height="26" rx="4" fill="#313131" stroke="#0078d4"/>
+  <text x="42" y="265" class="sm muted">请选择新 GitLab 仓库所属的个人空间或群组</text>
+
+  <rect x="32" y="282" width="500" height="134" rx="4" class="region"/>
+  <text x="46" y="306" class="md bright">@Kiven</text>
+  <text x="110" y="306" class="xs muted">个人命名空间</text>
+
+  <rect x="36" y="318" width="492" height="44" rx="4" fill="#04395e"/>
+  <text x="46" y="338" class="md bold" fill="#ffffff">adgccs</text>
+  <text x="108" y="338" class="xs" fill="#cfe8ff">ADG CCS Team · GitLab 群组</text>
+  <text x="46" y="355" class="xs" fill="#cfe8ff">http://dx4600-dfb2.local:34387/adgccs</text>
+
+  <text x="46" y="384" class="md bright">adgccs/daq-bench</text>
+  <text x="176" y="384" class="xs muted">DAQ Bench Subgroup · GitLab 子群组</text>
+  <text x="46" y="403" class="xs muted">http://dx4600-dfb2.local:34387/adgccs/daq-bench</text>
+
+  <!-- Leaders -->
+  <path d="M532 136 H580" class="leader"/>
+  <circle cx="532" cy="136" r="3" fill="#3794ff"/>
+  <path d="M532 346 H580" class="leader"/>
+  <circle cx="532" cy="346" r="3" fill="#3794ff"/>
+
+  <g>
+    <rect x="580" y="54" width="300" height="136" rx="6" class="callout-box"/>
+    <rect x="594" y="68" width="74" height="22" rx="4" class="callout-id"/>
+    <text x="631" y="83" text-anchor="middle" class="callout-tag">UI-04-03</text>
+    <text x="676" y="84" class="callout-title">按登录态智能路由目标平台</text>
+    <text x="594" y="112" class="callout-desc">• 双平台在线：弹出 GitHub / GitLab 选择；</text>
+    <text x="594" y="132" class="callout-desc">• 仅单平台在线：零多余步骤直入该平台；</text>
+    <text x="594" y="152" class="callout-desc">• 深层子目录继续复用现有「选择仓库根路径」</text>
+    <text x="594" y="172" class="callout-desc">前置保护（禁止包含其它已管理模块）。</text>
+  </g>
+  <g>
+    <rect x="580" y="256" width="300" height="152" rx="6" class="callout-box"/>
+    <rect x="594" y="270" width="74" height="22" rx="4" class="callout-id"/>
+    <text x="631" y="285" text-anchor="middle" class="callout-tag">UI-04-04</text>
+    <text x="676" y="286" class="callout-title">支持个人与多级子群组归属</text>
+    <text x="594" y="314" class="callout-desc">调 GET /groups?min_access_level=30 拉取</text>
+    <text x="594" y="334" class="callout-desc">具备建仓权限的顶层群组与子群组（full_path）；</text>
+    <text x="594" y="354" class="callout-desc">选个人空间不传 namespace_id，选群组传入</text>
+    <text x="594" y="374" class="callout-desc">对应 namespace_id，与多级 owner 天然贯通。</text>
+  </g>
+</svg>

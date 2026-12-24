@@ -4,6 +4,8 @@ import { CSMLogDocumentSymbolProvider } from './language/csmlogDocumentSymbolPro
 import { LvcsmDocumentSymbolProvider } from './language/lvcsmDocumentSymbolProvider';
 import { clearAnchorCache } from './language/hoverData';
 import { ModuleManagerController } from './modules';
+import { registerAccountManagement } from './modules/accountManager';
+import { GitLabAuthService } from './modules/gitlabAuthService';
 import { CsmFileDecorationProvider } from './language/fileDecorationProvider';
 import {
 	CSMLogFoldingRangeProvider,
@@ -139,8 +141,10 @@ export function activate(context: vscode.ExtensionContext) {
 
 	// ---- 模块管理器 ----
 	try {
-		const moduleManagerController = new ModuleManagerController(context);
+		const gitlabAuthService = new GitLabAuthService(context.secrets);
+		const moduleManagerController = new ModuleManagerController(context, { gitlabAuthService });
 		moduleManagerController.register(context.subscriptions);
+		registerAccountManagement(context, moduleManagerController, gitlabAuthService);
 	} catch (err) {
 		console.error('[CSM] Failed to initialize module manager (language features remain available):', err);
 	}

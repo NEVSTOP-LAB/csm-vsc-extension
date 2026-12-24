@@ -9,6 +9,7 @@ import { getModuleKey } from './utils';
 
 interface ModuleSidebarActions {
 	onLogin: () => void;
+	onManageAccounts?: () => void;
 	onRefresh: () => void;
 	onInitializeWorkspace: () => void;
 	onToggleStar: (entry: CsmModuleEntry) => void;
@@ -30,11 +31,12 @@ interface ModuleSidebarActions {
 }
 
 interface ModuleSidebarViewProviderOptions {
+	getExtensionUri?: () => vscode.Uri | undefined;
 	getLocalResourceRoots?: () => readonly vscode.Uri[];
 }
 
 type WebviewMessage = {
-	type: 'login' | 'refresh' | 'initializeWorkspace' | 'applySelected' | 'toggleStar' | 'openReadme' | 'openRepository' | 'togglePreview' | 'applyOne' | 'toggleSelection' | 'setFilterQuery' | 'clearFilter' | 'setIncludeApplied' | 'setScope' | 'dismissIntroTip' | 'removeModule' | 'updateModule' | 'setSortField' | 'setSortDirection' | 'showMore' | 'openLocalReadme' | 'openLocalFolder' | 'removeLocalModule' | 'updateLocalModule' | 'toggleLocalModuleLock' | 'switchLocalModuleMethod' | 'createLocalRepository' | 'linkLocalRepository' | 'recordLocalModule' | 'removeLocalModuleRecord';
+	type: 'login' | 'manageAccounts' | 'refresh' | 'initializeWorkspace' | 'applySelected' | 'toggleStar' | 'openReadme' | 'openRepository' | 'togglePreview' | 'applyOne' | 'toggleSelection' | 'setFilterQuery' | 'clearFilter' | 'setIncludeApplied' | 'setScope' | 'dismissIntroTip' | 'removeModule' | 'updateModule' | 'setSortField' | 'setSortDirection' | 'showMore' | 'openLocalReadme' | 'openLocalFolder' | 'removeLocalModule' | 'updateLocalModule' | 'toggleLocalModuleLock' | 'switchLocalModuleMethod' | 'createLocalRepository' | 'linkLocalRepository' | 'recordLocalModule' | 'removeLocalModuleRecord';
 	moduleKey?: string;
 	localItemId?: string;
 	selected?: boolean;
@@ -54,6 +56,10 @@ export class ModuleSidebarViewProvider implements vscode.WebviewViewProvider, IM
 	private message = t('loadingModules');
 	private signedIn = false;
 	private signedInAccountLabel: string | undefined;
+	private gitlabSignedIn = false;
+	private gitlabAccountLabel: string | undefined;
+	private gitlabBaseUrl: string | undefined;
+	private gitlabLastRefreshAt: string | undefined;
 	private canInitializeWorkspace = false;
 	private readonly selectedModuleKeys = new Set<string>();
 	private readonly appliedModuleKeys = new Set<string>();
@@ -92,9 +98,14 @@ export class ModuleSidebarViewProvider implements vscode.WebviewViewProvider, IM
 		this.view = webviewView;
 		webviewView.title = this.viewTitle;
 		webviewView.description = this.viewDescription;
+		const extUri = this.options.getExtensionUri?.();
+		const roots = [
+			...(this.options.getLocalResourceRoots?.() ?? []),
+			...(extUri ? [vscode.Uri.joinPath(extUri, 'images')] : []),
+		];
 		webviewView.webview.options = {
 			enableScripts: true,
-			localResourceRoots: this.options.getLocalResourceRoots?.(),
+			localResourceRoots: roots.length > 0 ? roots : undefined,
 		};
 		webviewView.webview.onDidReceiveMessage((message: unknown) => {
 			void this.handleMessage(message);
@@ -171,10 +182,27 @@ export class ModuleSidebarViewProvider implements vscode.WebviewViewProvider, IM
 		}
 	}
 
+	public setGitLabContext(context: { signedIn: boolean; accountLabel?: string; baseUrl?: string; lastRefreshAt?: string }): void {
+		this.gitlabSignedIn = context.signedIn;
+		this.gitlabAccountLabel = context.signedIn ? context.accountLabel : undefined;
+		this.gitlabBaseUrl = context.baseUrl;
+		this.gitlabLastRefreshAt = context.lastRefreshAt;
+		this.updateViewTitle();
+		this.render();
+	}
+
 	private updateViewTitle(): void {
-		this.viewTitle = this.signedIn && this.signedInAccountLabel
-			? t('signedInAsTitle', { account: this.signedInAccountLabel })
-			: t('availableModulesViewTitle');
+		const ghLabel = this.signedIn ? this.signedInAccountLabel : undefined;
+		const glLabel = this.gitlabSignedIn ? this.gitlabAccountLabel?.replace(/^@+/, '') : undefined;
+		if (ghLabel && glLabel) {
+			this.viewTitle = t('signedInDualTitle', { github: ghLabel, gitlab: glLabel });
+		} else if (ghLabel) {
+			this.viewTitle = t('signedInAsTitle', { account: ghLabel });
+		} else if (glLabel) {
+			this.viewTitle = t('signedInGitLabTitle', { account: glLabel });
+		} else {
+			this.viewTitle = t('availableModulesViewTitle');
+		}
 		if (this.view) {
 			this.view.title = this.viewTitle;
 		}
@@ -223,6 +251,7 @@ export class ModuleSidebarViewProvider implements vscode.WebviewViewProvider, IM
 	// 消息类型 → 处理函数的声明式映射（替代 switch-case）
 	private readonly messageHandlers: Record<string, (msg: WebviewMessage) => void> = {
 		login: () => this.actions.onLogin(),
+		manageAccounts: () => this.actions.onManageAccounts?.(),
 		refresh: () => this.actions.onRefresh(),
 		initializeWorkspace: () => this.actions.onInitializeWorkspace(),
 		applySelected: () => this.actions.onApplySelection(),
@@ -230,8 +259,8 @@ export class ModuleSidebarViewProvider implements vscode.WebviewViewProvider, IM
 		clearFilter: () => { this.filterQuery = ''; },
 		setIncludeApplied: (msg) => { this.includeAppliedModules = msg.includeApplied === true; this.render(); },
 		setScope: (msg) => {
-			if (msg.scope === 'all' || msg.scope === 'workspace' || msg.scope === 'catalog') {
-				this.scope = msg.scope;
+			if (msg.scope === 'all' || msg.scope === 'workspace' || msg.scope === 'github' || msg.scope === 'gitlab' || msg.scope === 'catalog') {
+				this.scope = msg.scope === 'catalog' ? 'all' : msg.scope;
 				this.render();
 			}
 		},
@@ -361,6 +390,18 @@ export class ModuleSidebarViewProvider implements vscode.WebviewViewProvider, IM
 		this.view.webview.html = this.getHtml();
 	}
 
+	private getProviderIconUris(): { github: string; gitlab: string } | undefined {
+		const extUri = this.options.getExtensionUri?.();
+		const webview = this.view?.webview;
+		if (!extUri || !webview) {
+			return undefined;
+		}
+		return {
+			github: webview.asWebviewUri(vscode.Uri.joinPath(extUri, 'images', 'providers', 'github.png')).toString(),
+			gitlab: webview.asWebviewUri(vscode.Uri.joinPath(extUri, 'images', 'providers', 'gitlab.png')).toString(),
+		};
+	}
+
 	private getHtml(): string {
 		return renderModuleSidebarHtml({
 			filterQuery: this.filterQuery,
@@ -369,6 +410,10 @@ export class ModuleSidebarViewProvider implements vscode.WebviewViewProvider, IM
 			message: this.message,
 			signedIn: this.signedIn,
 			signedInAccountLabel: this.signedInAccountLabel,
+			gitlabSignedIn: this.gitlabSignedIn,
+			gitlabBaseUrl: this.gitlabBaseUrl,
+			gitlabLastRefreshAt: this.gitlabLastRefreshAt,
+			providerIconUris: this.getProviderIconUris(),
 			canInitializeWorkspace: this.canInitializeWorkspace,
 			selectedModuleKeys: this.selectedModuleKeys,
 			appliedModuleKeys: this.appliedModuleKeys,

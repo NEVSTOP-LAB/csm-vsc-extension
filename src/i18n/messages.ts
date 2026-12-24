@@ -429,6 +429,14 @@ const messages = {
 		en: 'Signed in as {account}',
 		zh: '已登录为 {account}',
 	},
+	signedInGitLabTitle: {
+		en: 'Signed in to GitLab (@{account})',
+		zh: '已登录 GitLab (@{account})',
+	},
+	signedInDualTitle: {
+		en: 'Signed in: {github} · GitLab @{gitlab}',
+		zh: '已登录: {github} · GitLab @{gitlab}',
+	},
 	availableModulesViewTitle: {
 		en: 'Available Modules',
 		zh: '可用模块',
@@ -448,6 +456,203 @@ const messages = {
 	signOutUnavailable: {
 		en: 'Sign-out is unavailable.',
 		zh: '退出登录功能不可用。',
+	},
+	manageAccounts: {
+		en: 'Manage Sign-ins',
+		zh: '管理登录',
+	},
+	accountGitHub: { en: 'GitHub', zh: 'GitHub' },
+	accountGitLab: { en: 'GitLab', zh: 'GitLab' },
+	accountSignedOut: { en: 'Not signed in', zh: '未登录' },
+	accountsOperationFailed: { en: 'Account management failed. Open Manage Sign-ins and try again.', zh: '账号操作失败，请重新打开「管理登录」重试。' },
+	gitHubAccountSignIn: { en: 'Sign In to GitHub', zh: '登录 GitHub' },
+	gitHubAccountSignOut: { en: 'Sign Out of GitHub', zh: '退出 GitHub 登录' },
+	gitlabChooseInstance: { en: 'Choose a GitLab instance', zh: '选择 GitLab 实例' },
+	gitlabPublicInstance: { en: 'GitLab.com (HTTPS)', zh: 'GitLab.com（HTTPS）' },
+	gitlabLocalInstance: { en: 'Self-managed GitLab (local HTTP)', zh: '自建 GitLab（本地 HTTP）' },
+	gitlabLocalAddressPrompt: { en: 'Enter the local HTTP instance base URL, including its port and installation path if applicable.', zh: '输入本地 HTTP 实例根地址，保留端口和部署子路径。' },
+	gitlabLocalAddressInvalid: { en: 'Enter a local HTTP base URL without credentials, a query, or a fragment.', zh: '请输入本地 HTTP 根地址，不得包含账号密码、查询参数或片段。' },
+	gitlabLocalOnly: { en: 'The HTTP destination is not local. Check the instance address and your connection to the local network.', zh: 'HTTP 目标不在本地网络，请检查实例地址和本地网络连接。' },
+	gitlabBack: { en: 'Back', zh: '返回' },
+	gitlabConfirmHttp: { en: 'Continue over HTTP', zh: '继续使用 HTTP' },
+	gitlabHttpRisk: { en: 'Connect to {address} over unencrypted HTTP?', zh: '确认通过明文 HTTP 连接到 {address}？' },
+	gitlabHttpRiskDetails: {
+		en: 'Other parties on the network may read your token. Restoring this session will also send the token to this address. Continue only on a trusted local network.',
+		zh: '网络中的其他人可能读取令牌。恢复会话时也会向此地址发送令牌。请仅在受信任的本地网络中继续。',
+	},
+	gitlabEnterToken: { en: 'Enter GitLab personal access token', zh: '输入 GitLab 个人访问令牌' },
+	gitlabManageToken: { en: 'Open GitLab token settings', zh: '打开 GitLab 令牌管理页' },
+	gitlabOpenTokenFailed: { en: 'Could not open token settings. Open your GitLab.com account settings in the browser.', zh: '无法打开令牌管理页，请在浏览器中打开 GitLab.com 账号设置。' },
+	gitlabTokenPrompt: {
+		en: '{address} · Recommended scope: api (or read_api + read_repository for read-only)',
+		zh: '{address} · 推荐权限：api（仅只读引入可勾选 read_api + read_repository）',
+	},
+	gitlabLocalTokenPrompt: {
+		en: '{address} · Unencrypted HTTP · Recommended scope: api (or read_api + read_repository)',
+		zh: '{address} · HTTP 明文传输 · 推荐权限：api（仅只读引入可勾选 read_api + read_repository）',
+	},
+	gitlabBadToken: { en: 'Token verification failed. Check or replace it and try again.', zh: '令牌未通过验证，请检查或更换后重试。' },
+	gitlabPermissions: { en: 'GitLab denied access. Check the read_user scope and the instance policy.', zh: 'GitLab 拒绝访问，请检查 read_user 权限和实例策略。' },
+	gitlabRedirect: { en: 'GitLab redirected the request. Check the instance base URL and try again.', zh: 'GitLab 重定向了请求，请检查实例根地址后重试。' },
+	gitlabInvalidResponse: { en: 'GitLab did not return valid account information. Check the instance base URL and try again.', zh: 'GitLab 未返回有效账号信息，请检查实例根地址后重试。' },
+	gitlabNetwork: { en: 'Could not reach GitLab. Check the address, network connection or certificate and try again.', zh: '无法连接 GitLab，请检查地址、网络连接或证书后重试。' },
+	gitlabStorageError: { en: 'Could not access GitLab sign-in storage. Check VS Code secret storage and try again.', zh: '无法访问 GitLab 登录存储，请检查 VS Code 凭据存储后重试。' },
+	gitlabAccountDetail: { en: '{account} · {address}', zh: '{account} · {address}' },
+	gitlabLocalAccountDetail: { en: '{account} · {address} · Local HTTP', zh: '{account} · {address} · 本地 HTTP' },
+	gitlabRevalidate: { en: 'Verify again', zh: '重新验证' },
+	gitlabReplace: { en: 'Change instance or account', zh: '更换实例或账号' },
+	gitlabSignOut: { en: 'Sign Out of GitLab', zh: '退出 GitLab' },
+	gitlabSignOutDetail: { en: 'Remove the extension session without revoking the token.', zh: '仅退出扩展中的会话，不撤销令牌。' },
+	gitlabSignedIn: { en: 'Signed in to GitLab as @{account}.', zh: '已登录 GitLab：@{account}。' },
+	gitlabSignedOut: { en: 'Signed out of GitLab in this extension.', zh: '已退出扩展中的 GitLab 会话。' },
+	gitlabChecking: { en: 'Verifying GitLab sign-in…', zh: '正在验证 GitLab 登录…' },
+	gitlabNeedsLogin: { en: 'GitLab sign-in required', zh: '需要重新登录 GitLab' },
+	gitlabUnverified: { en: 'Could not verify GitLab sign-in', zh: '暂无法验证 GitLab 登录' },
+	moduleScopeGitHub: { en: 'GitHub', zh: 'GitHub' },
+	moduleScopeGitLab: { en: 'GitLab', zh: 'GitLab' },
+	moduleScopeCatalogGitHub: { en: 'Catalog (GitHub)', zh: '目录（GitHub）' },
+	moduleScopeCatalogGitLab: { en: 'Catalog (GitLab)', zh: '目录（GitLab）' },
+	catalogProviderBreakdown: { en: '{github} GitHub · {gitlab} GitLab', zh: '{github} GitHub · {gitlab} GitLab' },
+	gitlabActiveInstanceSummary: { en: 'Instance: {address}', zh: '实例：{address}' },
+	internalVisibility: { en: 'Internal', zh: '内部' },
+	badgeTooltipInternal: {
+		en: 'Internal repository: visible to any signed-in user on this GitLab instance.',
+		zh: '内部仓库：该 GitLab 实例上的任意已登录用户可见。',
+	},
+	openOnGitLab: { en: 'Open on GitLab', zh: '在 GitLab 中打开' },
+	providerBadgeGitHub: { en: 'Source: GitHub', zh: '来源：GitHub' },
+	providerBadgeGitLab: { en: 'Source: GitLab', zh: '来源：GitLab' },
+	gitlabApplyUnsupportedHint: {
+		en: 'Applying GitLab modules is not supported in this phase.',
+		zh: '当前阶段暂不支持直接应用 GitLab 模块。',
+	},
+	gitlabStarUnsupportedHint: {
+		en: 'Starring GitLab projects is not supported in this phase.',
+		zh: '当前阶段暂不支持收藏 GitLab 项目。',
+	},
+	refreshAllOnlineCatalogsLabel: {
+		en: 'Refresh all online module catalogs',
+		zh: '刷新全部在线模块目录',
+	},
+	refreshAllOnlineCatalogsBothDetail: {
+		en: 'Fetch the latest module lists from signed-in sources (GitHub + GitLab) and update caches.',
+		zh: '同时拉取已登录源（GitHub + GitLab）的最新模块列表并更新缓存。',
+	},
+	refreshAllOnlineCatalogsSingleDetail: {
+		en: 'Refresh the currently signed-in online source ({source} only).',
+		zh: '刷新当前已登录的在线源（仅 {source}）。',
+	},
+	refreshAllOnlineCatalogsDisabledLabel: {
+		en: '$(lock) Refresh all online module catalogs (Not signed in)',
+		zh: '$(lock) 刷新全部在线模块目录（未登录）',
+	},
+	refreshAllOnlineCatalogsDisabledDetail: {
+		en: 'Sign in to GitHub or GitLab first; select to open Manage Sign-ins.',
+		zh: '需先登录 GitHub 或 GitLab；点选此项不发起请求，提示打开「管理登录」。',
+	},
+	refreshGitHubCatalogLabel: {
+		en: 'Refresh GitHub module catalog',
+		zh: '刷新 GitHub 模块目录',
+	},
+	refreshGitHubCatalogSignedInDetail: {
+		en: 'Signed in as {account} · Fetch the latest module list from GitHub.',
+		zh: '已登录 {account} · 从 GitHub 拉取最新模块列表。',
+	},
+	refreshGitHubCatalogDisabledLabel: {
+		en: '$(lock) Refresh GitHub module catalog (Not signed in)',
+		zh: '$(lock) 刷新 GitHub 模块目录（未登录）',
+	},
+	refreshGitHubCatalogDisabledDetail: {
+		en: 'Sign in to GitHub first; select to open Manage Sign-ins.',
+		zh: '需先登录 GitHub；点选此项不发起请求，提示打开「管理登录」。',
+	},
+	refreshGitLabCatalogLabel: {
+		en: 'Refresh GitLab module catalog',
+		zh: '刷新 GitLab 模块目录',
+	},
+	refreshGitLabCatalogSignedInDetail: {
+		en: 'Signed in as @{account} · Fetch modules from {address}.',
+		zh: '已登录 @{account} · 从 {address} 拉取模块列表。',
+	},
+	refreshGitLabCatalogDisabledLabel: {
+		en: '$(lock) Refresh GitLab module catalog (Not signed in)',
+		zh: '$(lock) 刷新 GitLab 模块目录（未登录）',
+	},
+	refreshGitLabCatalogDisabledDetail: {
+		en: 'Sign in to GitLab first; select to open Manage Sign-ins.',
+		zh: '需先登录 GitLab；点选此项不发起请求，提示打开「管理登录」。',
+	},
+	refreshDisabledSignInPrompt: {
+		en: 'Sign in to {provider} before refreshing its module catalog.',
+		zh: '刷新 {provider} 模块目录前请先完成登录。',
+	},
+	refreshAllDisabledSignInPrompt: {
+		en: 'Sign in to GitHub or GitLab before refreshing online module catalogs.',
+		zh: '刷新在线模块目录前请先登录 GitHub 或 GitLab。',
+	},
+	fetchingGitLabCatalog: {
+		en: 'Fetching GitLab module catalog...',
+		zh: '正在拉取 GitLab 模块目录...',
+	},
+	fetchingGitLabCatalogProgress: {
+		en: 'Fetched {fetched} GitLab module(s)...',
+		zh: '已获取 {fetched} 个 GitLab 模块...',
+	},
+	gitlabModulesLoaded: {
+		en: 'Loaded {count} GitLab CSM module(s).',
+		zh: '已加载 {count} 个 GitLab CSM 模块。',
+	},
+	gitlabCatalogRefreshFailed: {
+		en: 'Failed to refresh GitLab modules: {message}',
+		zh: '刷新 GitLab 模块目录失败：{message}',
+	},
+	gitlabReadApiRequired: {
+		en: 'GitLab denied access (403): confirm your token includes the read_api scope and you have access to the project.',
+		zh: 'GitLab 拒绝访问（403）：请确认令牌已勾选 read_api 权限并具备项目访问权。',
+	},
+	gitlabSignInRequiredForReadme: {
+		en: 'Sign in to the corresponding GitLab instance to view this README.',
+		zh: '请先登录对应的 GitLab 实例以查看该模块 README。',
+	},
+	emptyGitLabSignInTitle: {
+		en: 'Connect to GitLab',
+		zh: '连接 GitLab',
+	},
+	emptyGitLabSignInBody: {
+		en: 'Sign in to GitLab via Manage Sign-ins, then refresh the GitLab catalog.',
+		zh: '请通过「管理登录」连接 GitLab 实例，随后刷新 GitLab 模块目录。',
+	},
+	emptyGitLabNoCacheBody: {
+		en: 'Connected to {address}. Run Refresh to load GitLab modules with topic csm-modsets.',
+		zh: '已连接 {address}。请点击「刷新」拉取带有 csm-modsets 主题的 GitLab 模块。',
+	},
+	applyMethodGitLabReleaseLabel: {
+		en: 'GitLab Release',
+		zh: 'GitLab Release',
+	},
+	applyMethodGitLabReleaseDescription: {
+		en: 'Download assets from a specific GitLab Release',
+		zh: '下载指定 GitLab Release 的发布附件',
+	},
+	applyMethodGitLabReleaseDetail: {
+		en: 'Download and extract assets.links from the chosen GitLab Release (excludes source archives).',
+		zh: '自动读取 GitLab Release 的 assets.links 附件并解压到目标模块目录（排除源码包）。',
+	},
+	gitlabStarScopeRequired: {
+		en: 'GitLab denied starring (403): starring or unstarring projects requires a token with the api scope.',
+		zh: 'GitLab 拒绝收藏操作（403）：收藏或取消收藏项目需令牌勾选 api 权限。',
+	},
+	gitlabCloneScopeRequired: {
+		en: 'GitLab repository access denied: cloning private or internal repositories over HTTP requires a token with read_repository or api scope.',
+		zh: 'GitLab 仓库访问被拒绝：通过 HTTP 克隆或拉取私有/内部仓库需令牌勾选 read_repository 或 api 权限。',
+	},
+	gitlabSignInRequiredForPrivate: {
+		en: 'Sign in to the corresponding GitLab instance before accessing private or internal GitLab modules.',
+		zh: '访问私有或内部 GitLab 模块前，请先通过「管理登录」连接对应的 GitLab 实例。',
+	},
+	linkRepoProviderVisibility: {
+		en: '{provider} · {visibility}',
+		zh: '{provider} · {visibility}',
 	},
 	refreshConfirmation: {
 		en: 'Refresh CSM modules from GitHub?',
@@ -748,6 +953,102 @@ const messages = {
 	createRepositoryNameTooLong: {
 		en: 'Repository name must be 100 characters or fewer.',
 		zh: '仓库名称长度不能超过 100 个字符。',
+	},
+	signInRequiredForCreateOnlineRepository: {
+		en: 'Sign in to GitHub or GitLab before creating an online repository.',
+		zh: '请先登录 GitHub 或 GitLab，再创建在线仓库。',
+	},
+	selectCreateRepositoryProviderPlaceholder: {
+		en: 'Choose the platform where the new repository for {folder} will be created.',
+		zh: '请选择为 {folder} 创建新仓库的目标平台。',
+	},
+	createRepositoryProviderGitHubDesc: {
+		en: 'Signed in as {account} · Personal account or GitHub organization',
+		zh: '已登录 {account} · 创建到个人账号或 GitHub 组织',
+	},
+	createRepositoryProviderGitHubDetail: {
+		en: 'Create a personal or organization repository on GitHub and push the initial commit.',
+		zh: '在 GitHub 上创建个人或组织仓库并推送初始提交。',
+	},
+	createRepositoryProviderGitLabDesc: {
+		en: 'Signed in as @{account} · {baseUrl}',
+		zh: '已登录 @{account} · {baseUrl}',
+	},
+	createRepositoryProviderGitLabDetail: {
+		en: 'Create a personal or subgroup project on the connected GitLab instance and push the initial commit.',
+		zh: '在当前连接的 GitLab 实例上创建个人或多级群组项目并推送初始提交。',
+	},
+	createGitLabRepositoryOwnerPlaceholder: {
+		en: 'Choose where to create the GitLab project: your personal namespace or a group.',
+		zh: '请选择新 GitLab 项目的归属：个人命名空间或群组。',
+	},
+	createGitLabRepositoryOwnerUserDescription: {
+		en: 'Personal namespace',
+		zh: '个人命名空间',
+	},
+	createGitLabRepositoryOwnerGroupDescription: {
+		en: 'GitLab group',
+		zh: 'GitLab 群组',
+	},
+	createGitLabRepositoryOwnerSubgroupDescription: {
+		en: 'GitLab subgroup',
+		zh: 'GitLab 子群组',
+	},
+	createGitLabRepositoryOwnerFetchFailed: {
+		en: 'Failed to fetch GitLab namespaces: {message}',
+		zh: '无法读取 GitLab 群组列表：{message}',
+	},
+	createGitLabRepositoryNamePrompt: {
+		en: 'Enter the GitLab project name for {folder}.',
+		zh: '请输入 {folder} 对应的 GitLab 项目名称。',
+	},
+	createGitLabRepositoryDescriptionPrompt: {
+		en: 'Optionally enter a description for the new GitLab project.',
+		zh: '可选：请输入新 GitLab 项目的描述。',
+	},
+	createGitLabRepositoryVisibilityPlaceholder: {
+		en: 'Choose the visibility for the new GitLab project.',
+		zh: '请选择新 GitLab 项目的可见性。',
+	},
+	createGitLabRepositoryInternalLabel: {
+		en: 'Internal',
+		zh: '内部',
+	},
+	createGitLabRepositoryInternalDescription: {
+		en: 'Any signed-in user on this GitLab instance can access this project.',
+		zh: '当前 GitLab 实例上所有已登录用户均可访问此项目。',
+	},
+	createGitLabRepositoryConfirmation: {
+		en: 'Create a {visibility} GitLab project {owner}/{name} on {baseUrl} for local folder {folder}, then push the current folder contents? Topics: {topics}',
+		zh: '要在 {baseUrl} 创建属于 {owner} 的「{visibility}」GitLab 项目 {name}，并将本地目录 {folder} 初始推送至远端吗？Topics：{topics}',
+	},
+	createGitLabRepositoryProgress: {
+		en: 'Creating GitLab project {name} and publishing the local folder...',
+		zh: '正在创建 GitLab 项目 {name} 并发布本地文件夹...',
+	},
+	createGitLabRepositoryPublishSuccess: {
+		en: 'Created GitLab project {repository} and published the local folder contents.',
+		zh: '已创建 GitLab 项目 {repository}，并发布本地文件夹内容。',
+	},
+	createGitLabRepositoryFailed: {
+		en: 'Failed to create GitLab project: {message}',
+		zh: '创建 GitLab 项目失败：{message}',
+	},
+	createGitLabRepositoryPublishFailed: {
+		en: 'Created GitLab project {repository}, but publishing {folder} failed: {message}',
+		zh: '已创建 GitLab 项目 {repository}，但发布 {folder} 失败：{message}',
+	},
+	createGitLabRepositoryLocalStateSyncFailed: {
+		en: 'Created GitLab project {repository} and published {folder}, but failed to update local CSM module state: {message}',
+		zh: '已创建 GitLab 项目 {repository} 并发布 {folder}，但同步本地 CSM 模块状态失败：{message}',
+	},
+	gitlabCreateRepoScopeRequired: {
+		en: 'GitLab rejected project creation (403): creating a project and pushing requires a token with the "api" scope.',
+		zh: 'GitLab 拒绝创建仓库 (403)：创建项目并推送需令牌勾选 api 权限。',
+	},
+	gitlabPushScopeRequired: {
+		en: 'GitLab rejected pushing to {repository}: ensure your token includes the "api" or "write_repository" scope and the branch allows pushing.',
+		zh: 'GitLab 拒绝向 {repository} 推送代码：请确认令牌勾选了 api（或 write_repository）权限且目标分支允许推送。',
 	},
 	publishCommitAuthorNamePrompt: {
 		en: 'Git user.name is not configured. Enter the author name for the initial publish commit.',
@@ -1138,8 +1439,8 @@ const messages = {
 		zh: '请先打开工作区，再移除本地模块记录。',
 	},
 	signInToCreateRepositoryHint: {
-		en: 'Sign in to GitHub to create a shared repository for this folder.',
-		zh: '登录 GitHub 后即可为该文件夹创建共享仓库。',
+		en: 'Sign in to GitHub or GitLab to create an online repository for this folder.',
+		zh: '登录 GitHub 或 GitLab 后即可为该文件夹创建在线仓库。',
 	},
 	refreshCatalogToLinkRepositoryHint: {
 		en: 'Click Link Online Repo to load the module catalog first if it is not ready yet.',
@@ -1148,6 +1449,10 @@ const messages = {
 	createGithubRepository: {
 		en: 'Create GitHub Repo',
 		zh: '创建 GitHub 仓库',
+	},
+	createOnlineRepository: {
+		en: 'Create Online Repo',
+		zh: '创建在线仓库',
 	},
 	linkGithubRepository: {
 		en: 'Link Online Repo',
@@ -1690,12 +1995,12 @@ export function getHtmlLang(): string {
 	return getHtmlLangValue();
 }
 
-export function getApplyMethodLabel(method: ModuleApplyMethod): string {
+export function getApplyMethodLabel(method: ModuleApplyMethod, provider: 'github' | 'gitlab' = 'github'): string {
 	if (method === 'copy') {
 		return t('applyMethodCopyLabel');
 	}
 	if (method === 'release') {
-		return t('applyMethodReleaseLabel');
+		return provider === 'gitlab' ? t('applyMethodGitLabReleaseLabel') : t('applyMethodReleaseLabel');
 	}
 	if (method === 'local') {
 		return t('applyMethodLocalLabel');
@@ -1739,7 +2044,10 @@ export function formatRelativeDate(isoDate: string | undefined): string {
 	return t('relativeYears', { count: years });
 }
 
-export function getVisibilityLabel(visibility: 'private' | 'public'): string {
+export function getVisibilityLabel(visibility: 'private' | 'public' | 'internal'): string {
+	if (visibility === 'internal') {
+		return t('internalVisibility');
+	}
 	return visibility === 'private' ? t('privateVisibility') : t('publicVisibility');
 }
 
