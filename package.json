@@ -59,7 +59,8 @@
 			{
 				"command": "csmModules.manageAccounts",
 				"title": "%commands.manageAccounts.title%",
-				"category": "%csmModules.title%"
+				"category": "%csmModules.title%",
+				"icon": "$(account)"
 			},
 			{
 				"command": "csmModules.refresh",
