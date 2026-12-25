@@ -121,9 +121,8 @@ suite('ModuleManagerController Regression Tests', () => {
 		mocked.__resetUiState();
 	});
 
-	test('refresh without session still fetches public modules', async () => {
-		let moduleCount = -1;
-		let receivedToken = 'unset';
+	test('refresh without any signed-in online session disables online refresh and prompts sign-in', async () => {
+		let fetched = false;
 
 		const controller = createController(undefined, {
 			authService: {
@@ -131,39 +130,24 @@ suite('ModuleManagerController Regression Tests', () => {
 				getSessionInteractively: async () => undefined,
 			},
 			githubService: {
-				fetchModules: async (token?: string) => {
-					receivedToken = token ?? 'undefined';
-					return {
-						modules: [
-							{
-								id: 1,
-								owner: 'org',
-								name: 'module-a',
-								description: 'demo',
-								topics: ['csm-modsets'],
-								visibility: 'public',
-								defaultBranch: 'main',
-								repoUrl: 'https://github.com/org/module-a',
-							},
-						],
-					};
+				fetchModules: async () => {
+					fetched = true;
+					return { modules: [] };
 				},
 				fetchReadme: async () => '',
 			},
-			viewProvider: createViewProvider({
-				setModules: (modules: CsmModuleEntry[]) => {
-					moduleCount = modules.length;
-				},
-			}),
+			viewProvider: createViewProvider(),
 		});
 		mocked.__setQuickPickResponse({ mode: 'online' });
 
 		await controller.refreshCommand();
 
-		assert.strictEqual(receivedToken, 'undefined');
-		assert.strictEqual(moduleCount, 1);
+		assert.strictEqual(fetched, false);
+		const pick = mocked.__getLastQuickPick();
+		const onlineItems = (pick?.items as Array<{ mode?: string; disabled?: boolean }> | undefined)?.slice(0, 3) ?? [];
+		assert.deepStrictEqual(onlineItems.map((item) => item.disabled), [true, true, true]);
 		const warnings = mocked.__getMessageLog().filter((m) => m.level === 'warn').map((m) => m.text);
-		assert.ok(!warnings.some((text) => text.includes('Unable to refresh modules without a GitHub session.')));
+		assert.ok(warnings.some((text) => text.includes('Sign in to GitHub or GitLab before refreshing')));
 	});
 
 	test('refresh github error sets tree error and error toast', async () => {
@@ -210,7 +194,12 @@ suite('ModuleManagerController Regression Tests', () => {
 		let loadCalls = 0;
 		let sidebarRefreshCount = 0;
 		let initRefreshCount = 0;
-		const controller = createController() as any;
+		const controller = createController(undefined, {
+			authService: {
+				getSessionSilently: async () => createSession(),
+				getSessionInteractively: async () => undefined,
+			},
+		}) as any;
 
 		controller.loadModules = async (options: { interactiveAuth: boolean; showSuccessMessage: boolean; showErrorMessage: boolean }) => {
 			assert.deepStrictEqual(options, {
@@ -2037,7 +2026,7 @@ suite('ModuleManagerController Regression Tests', () => {
 		const pick = mocked.__getLastQuickPick();
 		assert.ok(pick, 'refresh should show a quick pick');
 		const modes = (pick.items as Array<{ mode?: string }>).map((item) => item.mode);
-		assert.deepStrictEqual(modes, ['online', 'local', 'sync-submodules'], '提供在线刷新 / 重新搜索本地模块 / 根据本地 submodule 更新配置三个模式');
+		assert.deepStrictEqual(modes, ['online', 'online-github', 'online-gitlab', 'local', 'sync-submodules'], '提供全部在线 / GitHub / GitLab / 重新搜索本地模块 / 根据本地 submodule 更新配置五个模式');
 	});
 
 	test('refreshCommand re-scans local modules without fetching GitHub in local mode', async () => {
@@ -7845,5 +7834,79 @@ suite('ModuleManagerController Regression Tests', () => {
 		// - archived filtered by default hideArchivedRepos true
 		assert.strictEqual(visibleNames.length, 1);
 		assert.deepStrictEqual(visibleNames, ['mod-ok']);
+	});
+
+	test('preserves persisted private GitLab module cache across new window startup before async session restore completes', async () => {
+		const memento = new FakeMemento();
+		const scopeKey = 'gitlab:http://dx4600-dfb2.local:34387:42';
+		await memento.update('csmModules.cache.gitlabModulesByScope', {
+			[scopeKey]: {
+				schemaVersion: 1,
+				lastRefreshAt: '2026-12-22T08:00:00.000Z',
+				refreshAccountId: '42',
+				refreshAccountLabel: 'Kiven',
+				modules: [{
+					id: 101,
+					owner: 'adgccs',
+					name: 'csm-modsets-daqmx',
+					description: 'Private NAS GitLab module',
+					topics: ['csm-modsets'],
+					visibility: 'private',
+					rawVisibility: 'private',
+					provider: 'gitlab',
+					providerBaseUrl: 'http://dx4600-dfb2.local:34387',
+					projectId: 101,
+					defaultBranch: 'main',
+					repoUrl: 'http://dx4600-dfb2.local:34387/adgccs/csm-modsets-daqmx',
+				}],
+			},
+		});
+
+		let statusListener: ((status: unknown) => void) | undefined;
+		let currentStatus: unknown = { phase: 'signedOut' };
+		const fakeGitLabAuth = {
+			get status() { return currentStatus; },
+			onDidChangeStatus: (cb: (s: unknown) => void) => {
+				statusListener = cb;
+				return { dispose: () => { statusListener = undefined; } };
+			},
+			getActiveSession: async () => undefined,
+			markTokenRejected: () => undefined,
+		};
+
+		let renderedModules: CsmModuleEntry[] = [];
+		const controller = createController(memento, {
+			authService: {
+				getSessionSilently: async () => undefined,
+				getSessionInteractively: async () => createSession('token', 'tester'),
+				signOut: async () => undefined,
+			},
+			githubService: { fetchModules: async () => ({ modules: [] }), fetchReadme: async () => '' },
+			gitlabAuthService: fakeGitLabAuth as unknown as ModuleManagerControllerDeps['gitlabAuthService'],
+			viewProvider: createViewProvider({
+				setModules: (modules: CsmModuleEntry[]) => {
+					renderedModules = modules;
+				},
+			}),
+		});
+
+		controller.register([]);
+		// Flush startup microtask while GitLabAuthService is still in initial `signedOut` state
+		await Promise.resolve();
+		await Promise.resolve();
+
+		// Async restore() now finishes reading SecretStorage and transitions to `signedIn`
+		currentStatus = {
+			phase: 'signedIn',
+			account: {
+				target: { kind: 'local-http', baseUrl: 'http://dx4600-dfb2.local:34387', confirmed: true },
+				identity: { id: 42, username: 'Kiven', name: 'Kiven' },
+			},
+		};
+		statusListener?.(currentStatus);
+		await Promise.resolve();
+		await Promise.resolve();
+
+		assert.deepStrictEqual(renderedModules.map((m) => m.name), ['csm-modsets-daqmx']);
 	});
 });

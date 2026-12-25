@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="384" viewBox="0 0 900 384" role="img" aria-labelledby="rp04-title rp04-desc">
+  <title id="rp04-title">GitLab 建仓发布完成落地状态与低权限令牌精准拦截提示</title>
+  <desc id="rp04-desc">UI-04-07 标注发布进度、NAS 端口对齐与自动转为子模块，UI-04-08 标注只读令牌建仓 403 缺 api 权限提示及半成功容错保护。</desc>
+  <style>    text { font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; fill: #cccccc; font-size: 13px; }
+    .muted { fill: #9d9d9d; }
+    .bright { fill: #e4e4e4; }
+    .xs { font-size: 11px; }
+    .sm { font-size: 12px; }
+    .md { font-size: 13px; }
+    .bold { font-weight: 600; }
+    .region { fill: rgba(55,148,255,0.05); stroke: #3794ff; stroke-width: 1.75; }
+    .leader { fill: none; stroke: #3794ff; stroke-width: 1.75; }
+    .callout-box { fill: #1e2227; stroke: #3d4b5c; stroke-width: 1.2; }
+    .callout-id { fill: #0d3a5c; stroke: #3794ff; stroke-width: 1; }
+    .callout-tag { fill: #8cc8ff; font-size: 12px; font-weight: 700; }
+    .callout-title { fill: #e8eaed; font-size: 13px; font-weight: 600; }
+    .callout-desc { fill: #b0b8c2; font-size: 12px; }</style>
+  <rect x="1" y="1" width="898" height="382" rx="8" fill="#121417" stroke="#383c42"/>
+
+  <!-- Success Flow Toast & Progress (UI-04-07) -->
+  <rect x="20" y="18" width="524" height="162" rx="6" fill="#181818" stroke="#3c3c3c"/>
+  <text x="34" y="40" class="xs muted bold">正常态：创建 GitLab 项目 → 同源推送 → 转为受管理模块并刷新目录</text>
+
+  <rect x="32" y="50" width="500" height="118" rx="5" class="region"/>
+  <rect x="42" y="60" width="480" height="44" rx="4" fill="#252526" stroke="#3c3c3c"/>
+  <text x="56" y="80" class="sm bright">正在创建并发布 GitLab 仓库 adgccs/custom-fixture-io…</text>
+  <rect x="56" y="92" width="320" height="3" rx="1.5" fill="#0078d4"/>
+
+  <rect x="42" y="112" width="480" height="46" rx="4" fill="#252526" stroke="#2ea043"/>
+  <circle cx="62" cy="135" r="8" fill="#2ea043"/>
+  <text x="62" y="139" text-anchor="middle" class="xs bold" fill="#ffffff">✓</text>
+  <text x="80" y="132" class="sm bold bright">已创建并发布 GitLab 仓库 adgccs/custom-fixture-io。</text>
+  <text x="80" y="149" class="xs muted">本地目录已转为已锁定的 Git 子模块，GitLab 在线目录已同步更新。</text>
+
+  <!-- Error / Low-scope PAT Protection (UI-04-08) -->
+  <rect x="20" y="198" width="524" height="168" rx="6" fill="#181818" stroke="#3c3c3c"/>
+  <text x="34" y="220" class="xs muted bold">异常态保护：① 缺少 api 权限被拒（403）  ② 建仓成功但初始推送失败</text>
+
+  <rect x="32" y="230" width="500" height="124" rx="5" class="region"/>
+  <rect x="42" y="238" width="480" height="58" rx="4" fill="#252526" stroke="#cca700"/>
+  <text x="56" y="259" class="sm bold bright">GitLab 拒绝创建仓库 (403)：需令牌勾选 api 权限</text>
+  <text x="56" y="279" class="xs muted">仅含 read_api / read_repository 的令牌无法创建项目，未产生远端副作用。</text>
+  <rect x="426" y="256" width="84" height="26" rx="4" fill="#0078d4"/>
+  <text x="468" y="273" text-anchor="middle" class="xs bold" fill="#ffffff">管理登录</text>
+
+  <rect x="42" y="304" width="480" height="42" rx="4" fill="#252526" stroke="#f14c4c"/>
+  <text x="56" y="322" class="xs bold bright">半成功保护：已创建 GitLab 仓库 adgccs/custom-fixture-io，但初始推送失败</text>
+  <text x="56" y="338" class="xs muted">保留本地原文件不动，提示具体 Git 错误原因（如空文件夹或分支保护限制）。</text>
+
+  <!-- Leaders -->
+  <path d="M532 109 H580" class="leader"/>
+  <circle cx="532" cy="109" r="3" fill="#3794ff"/>
+  <path d="M532 292 H580" class="leader"/>
+  <circle cx="532" cy="292" r="3" fill="#3794ff"/>
+
+  <g>
+    <rect x="580" y="36" width="300" height="142" rx="6" class="callout-box"/>
+    <rect x="594" y="50" width="74" height="22" rx="4" class="callout-id"/>
+    <text x="631" y="65" text-anchor="middle" class="callout-tag">UI-04-07</text>
+    <text x="676" y="66" class="callout-title">NAS 端口对齐与无缝转化</text>
+    <text x="594" y="94" class="callout-desc">• 自动修正 NAS 容器返回的无端口 http_url</text>
+    <text x="594" y="114" class="callout-desc">  至当前已确认实例 baseUrl；</text>
+    <text x="594" y="134" class="callout-desc">• 推送完成后写入 csm-modules.yaml（多级</text>
+    <text x="594" y="154" class="callout-desc">  群组 owner），并自动刷新 GitLab 目录。</text>
+  </g>
+  <g>
+    <rect x="580" y="206" width="300" height="152" rx="6" class="callout-box"/>
+    <rect x="594" y="220" width="74" height="22" rx="4" class="callout-id"/>
+    <text x="631" y="235" text-anchor="middle" class="callout-tag">UI-04-08</text>
+    <text x="676" y="236" class="callout-title">两阶段权限与半成功容错</text>
+    <text x="594" y="264" class="callout-desc">• POST /projects 遇 403 明确提示需 api 权限</text>
+    <text x="594" y="284" class="callout-desc">  并提供「管理登录」，不误清当前会话；</text>
+    <text x="594" y="304" class="callout-desc">• 远端建仓成功而 git push 失败时单独报告</text>
+    <text x="594" y="324" class="callout-desc">  半成功状态，绝不破坏本地工作区目录。</text>
+  </g>
+</svg>

@@ -14,6 +14,7 @@ export const VIEW_IDS = {
 export const COMMAND_IDS = {
 	login: 'csmModules.login',
 	logout: 'csmModules.logout',
+	manageAccounts: 'csmModules.manageAccounts',
 	refresh: 'csmModules.refresh',
 	initializeWorkspace: 'csmModules.initializeWorkspace',
 	openReadme: 'csmModules.openReadme',
@@ -28,6 +29,7 @@ export const COMMAND_IDS = {
 	contextClearModuleSelection: 'csmModules.contextClearModuleSelection',
 	contextOpenFolder: 'csmModules.contextOpenFolder',
 	contextOpenRepository: 'csmModules.contextOpenRepository',
+	contextOpenGitLabRepository: 'csmModules.contextOpenGitLabRepository',
 	contextStarModule: 'csmModules.contextStarModule',
 	contextUnstarModule: 'csmModules.contextUnstarModule',
 	contextLockLocalModule: 'csmModules.contextLockLocalModule',
@@ -66,6 +68,7 @@ export const STORAGE_KEYS = {
 	recentNamespaceByWorkspace: 'csmModules.cache.recentNamespaceByWorkspace',
 	moduleVersionCache: 'csmModules.cache.moduleVersions',
 	workspaceContextCache: 'csmModules.cache.workspaceContext',
+	gitlabModuleCacheMap: 'csmModules.cache.gitlabModulesByScope',
 } as const;
 
 export const CONTEXT_KEYS = {

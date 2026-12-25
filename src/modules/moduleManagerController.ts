@@ -2,19 +2,24 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs/promises';
 import { AuthService } from './authService';
+import { GitService } from './gitService';
 import { GitHubModuleService, GitHubOrganizationProfile, GitHubUserProfile, mapRepoToModuleEntry } from './githubModuleService';
+import { getGitLabScopeKey, GitLabAuthService, GitLabSession, GitLabStatus } from './gitlabAuthService';
+import { CreatedGitLabProject, GitLabCatalogError, GitLabCatalogService, GitLabGroupSummary } from './gitlabCatalogService';
+import { gitLabBaseUrl } from './gitlabIdentity';
 import { ModuleCacheStore } from './cacheStore';
-import { CsmModuleEntry, GitHubRepoSummary, LocalManagedModuleEntry, LocalModuleConfig, LocalModuleConfigEntry, LocalUnmanagedFolderEntry, ModuleApplyMethod, ModuleAuthSnapshot, ModuleBranchInfo, ModuleCacheSnapshot, ModuleCommitInfo, ModuleReleaseInfo, ModuleTagInfo, ModuleUpdateResult, ModuleVersionCacheEntry, ModuleVersionSelection } from './types';
+import { CsmModuleEntry, GitHubRepoSummary, LocalManagedModuleEntry, LocalModuleConfig, LocalModuleConfigEntry, LocalUnmanagedFolderEntry, ModuleApplyMethod, ModuleAuthSnapshot, ModuleBranchInfo, ModuleCacheSnapshot, ModuleCommitInfo, ModuleProviderKind, ModuleRawVisibility, ModuleReleaseAssetInfo, ModuleReleaseInfo, ModuleTagInfo, ModuleUpdateResult, ModuleVersionCacheEntry, ModuleVersionSelection } from './types';
 import { ModuleTreeItem } from './moduleTreeTypes';
 import { ModuleSidebarViewProvider } from './moduleSidebarViewProvider';
 import { IModuleViewProvider, ModuleSortField, ModuleSortState, SidebarWorkspaceContext } from './types';
 import { ReadmeAssetCache } from './readmeAssetCache';
+import { inferProviderFromSourceUrl } from './utils';
 import { DEFAULT_EXCLUDED_DIRECTORY_NAMES, DEFAULT_LOCAL_MODULE_ROOT, GitIdentity, LEGACY_LOCAL_MODULE_CONFIG_FILE, LOCAL_MODULE_CONFIG_FILE, UpdateModuleOptions, WorkspaceModuleService } from './workspaceModuleService';
 import { CONFIG_VERSION, ConfigMigrationOutcome, isLegacyConfigPath, normalizeRootPath, parseLegacyConfig, parseYamlConfig } from './configService';
 import { COMMAND_IDS, CONFIG_KEYS, CONFIG_SECTIONS, CONTEXT_KEYS, GITHUB, VIEW_IDS } from './constants';
 import { Logger, getLogger, wrapCommand } from './logger';
-import { formatRelativeDate, getApplyMethodLabel, t } from '../i18n';
-import { ModuleVersionService } from './versionService';
+import { formatRelativeDate, getApplyMethodLabel, getVisibilityLabel, t } from '../i18n';
+import { ModuleVersionService, type ModuleVersionGitLabProvider } from './versionService';
 import { openBuiltinReadmePreview, type ReadmePreviewServiceDeps } from './readmePreviewService';
 import { DEFAULT_MODULE_SORT_STATE, isModuleSortField, normalizeModuleSortState, sortModules } from './sort';
 import { getUserFacingErrorMessage } from './userFacingErrors';
@@ -116,10 +121,11 @@ interface RepositoryOwnerCandidates {
 	orgs: GitHubOrganizationProfile[];
 }
 
-type RefreshMode = 'online' | 'local' | 'sync-submodules';
+type RefreshMode = 'online' | 'online-github' | 'online-gitlab' | 'local' | 'sync-submodules';
 
 type RefreshModeQuickPickItem = vscode.QuickPickItem & {
 	mode: RefreshMode;
+	disabled?: boolean;
 };
 
 // ---------------------------------------------------------------------------
@@ -169,7 +175,8 @@ type ModuleManagerAuthService = Pick<AuthService, 'getSessionSilently' | 'getSes
 type ModuleManagerGithubService = Pick<GitHubModuleService, 'fetchModules' | 'fetchReadme'>
 	& Partial<Pick<GitHubModuleService, 'isRepositoryStarred' | 'setRepositoryStarred' | 'createRepository' | 'detectRemoteLabviewVersion' | 'getCurrentUser' | 'getUserOrganizations' | 'getOrganizationMembership'>>;
 
-type ModuleManagerVersionService = Pick<ModuleVersionService, 'listBranches' | 'listTags' | 'listReleases' | 'listCommits' | 'resolveCommitInfo'>;
+type ModuleManagerVersionService = Pick<ModuleVersionService, 'listBranches' | 'listTags' | 'listCommits' | 'resolveCommitInfo'>
+	& { listReleases: (owner: string, repo: string, token?: string, repoUrl?: string) => Promise<ModuleReleaseInfo[]> };
 
 /**
  * Optional dependencies for {@link ModuleManagerController}.
@@ -178,9 +185,17 @@ type ModuleManagerVersionService = Pick<ModuleVersionService, 'listBranches' | '
  * underlying services replaces the prior pattern of overwriting `private`
  * fields via `as any` (review items 2.1 / 6.1).
  */
+type ModuleManagerGitLabAuthService = Pick<GitLabAuthService, 'status' | 'getActiveSession' | 'markTokenRejected'>
+	& Partial<Pick<GitLabAuthService, 'onDidChangeStatus'>>;
+
+type ModuleManagerGitLabCatalogService = Pick<GitLabCatalogService, 'fetchModules' | 'fetchReadme' | 'fetchRepositoryFile'>
+	& Partial<Pick<GitLabCatalogService, 'setProjectStarred' | 'fetchBranches' | 'fetchTags' | 'fetchCommits' | 'fetchCommit' | 'fetchReleases' | 'downloadReleaseAsset' | 'detectRemoteLabviewVersion' | 'fetchCreatableGroups' | 'createProject'>>;
+
 export interface ModuleManagerControllerDeps {
 	authService?: ModuleManagerAuthService;
 	githubService?: ModuleManagerGithubService;
+	gitlabAuthService?: ModuleManagerGitLabAuthService;
+	gitlabCatalogService?: ModuleManagerGitLabCatalogService;
 	versionService?: ModuleManagerVersionService;
 	workspaceModuleService?: WorkspaceModuleService;
 	viewProvider?: IModuleViewProvider;
@@ -191,11 +206,16 @@ export class ModuleManagerController {
 	private readonly logger: Logger;
 	private readonly authService: ModuleManagerAuthService;
 	private readonly githubService: ModuleManagerGithubService;
+	private readonly gitlabAuthService?: ModuleManagerGitLabAuthService;
+	private readonly gitlabCatalogService: ModuleManagerGitLabCatalogService;
 	private readonly versionService: ModuleManagerVersionService;
 	private readonly cacheStore: ModuleCacheStore;
 	private readonly sidebarViewProvider: ModuleSidebarViewProvider = new ModuleSidebarViewProvider({
 		onLogin: () => {
 			void this.loginCommand();
+		},
+		onManageAccounts: () => {
+			void vscode.commands.executeCommand(COMMAND_IDS.manageAccounts);
 		},
 		onRefresh: () => {
 			void this.refreshCommand();
@@ -252,6 +272,7 @@ export class ModuleManagerController {
 			this.updateSortState(sortState);
 		},
 	}, {
+		getExtensionUri: () => this.context.extensionUri,
 		getLocalResourceRoots: () => [this.readmeAssetCache.rootUri],
 	});
 	// IModuleViewProvider abstraction (review item 2.2). Tests can swap this out.
@@ -259,7 +280,13 @@ export class ModuleManagerController {
 	private readonly readmeAssetCache: ReadmeAssetCache;
 	private readonly workspaceModuleService: WorkspaceModuleService;
 	private readonly readmeCache: Record<string, string>;
+	private githubModules: CsmModuleEntry[] = [];
+	private gitlabModules: CsmModuleEntry[] = [];
 	private availableModules: CsmModuleEntry[] = [];
+	private currentGitLabScopeKey: string | undefined;
+	private readonly autoFetchedGitLabScopes = new Set<string>();
+	private lastGitHubRefreshAt: string | undefined;
+	private lastGitLabRefreshAt: string | undefined;
 	private currentSortState: ModuleSortState = DEFAULT_MODULE_SORT_STATE;
 	private readonly appliedModuleKeys = new Set<string>();
 	private readonly selectedModuleKeys = new Set<string>();
@@ -286,8 +313,19 @@ export class ModuleManagerController {
 		this.logger = deps.logger ?? getLogger();
 		this.authService = deps.authService ?? new AuthService(this.logger);
 		this.githubService = deps.githubService ?? new GitHubModuleService(this.logger);
-		this.versionService = deps.versionService ?? new ModuleVersionService(this.githubService as unknown as ConstructorParameters<typeof ModuleVersionService>[0], undefined, this.logger);
-		this.workspaceModuleService = deps.workspaceModuleService ?? new WorkspaceModuleService(undefined);
+		this.gitlabAuthService = deps.gitlabAuthService ?? (context.secrets ? new GitLabAuthService(context.secrets, this.logger) : undefined);
+		this.gitlabCatalogService = deps.gitlabCatalogService ?? new GitLabCatalogService(this.logger);
+		const sharedGitRunner = new GitService(this.logger, () => this.getGitLabBaseUrl());
+		this.versionService = deps.versionService ?? new ModuleVersionService(
+			this.githubService as unknown as ConstructorParameters<typeof ModuleVersionService>[0],
+			sharedGitRunner,
+			this.logger,
+			this.createGitLabVersionProvider(),
+		);
+		this.workspaceModuleService = deps.workspaceModuleService ?? new WorkspaceModuleService(sharedGitRunner, {
+			getGitLabBaseUrl: () => this.getGitLabBaseUrl(),
+			downloadGitLabReleaseAsset: (asset, token) => this.downloadGitLabReleaseAsset(asset, token),
+		});
 		this.treeDataProvider = deps.viewProvider ?? this.sidebarViewProvider;
 		this.cacheStore = new ModuleCacheStore(context.globalState);
 		this.readmeAssetCache = new ReadmeAssetCache(context.globalStorageUri);
@@ -301,11 +339,114 @@ export class ModuleManagerController {
 		void this.cacheStore.clearReadmeCache();
 	}
 
+	private createGitLabVersionProvider(): ModuleVersionGitLabProvider {
+		const isGitLabRepository = (repoUrl?: string): boolean => {
+			if (!repoUrl) {
+				return false;
+			}
+			return inferProviderFromSourceUrl(repoUrl, this.getGitLabBaseUrl()) === 'gitlab';
+		};
+		const withTarget = async <T>(fn: (session: GitLabSession) => Promise<T>): Promise<T> => {
+			const session = await this.gitlabAuthService?.getActiveSession();
+			if (!session) {
+				throw new GitLabCatalogError('token');
+			}
+			return fn(session);
+		};
+		return {
+			isGitLabRepository,
+			listBranches: (owner, repo, token) => withTarget((s) => {
+				if (typeof this.gitlabCatalogService.fetchBranches !== 'function') {
+					throw new GitLabCatalogError('response');
+				}
+				return this.gitlabCatalogService.fetchBranches(s.target, token ?? s.token, owner, repo);
+			}),
+			listTags: (owner, repo, token) => withTarget((s) => {
+				if (typeof this.gitlabCatalogService.fetchTags !== 'function') {
+					throw new GitLabCatalogError('response');
+				}
+				return this.gitlabCatalogService.fetchTags(s.target, token ?? s.token, owner, repo);
+			}),
+			listReleases: (owner, repo, token) => withTarget((s) => {
+				if (typeof this.gitlabCatalogService.fetchReleases !== 'function') {
+					return Promise.resolve([]);
+				}
+				return this.gitlabCatalogService.fetchReleases(s.target, token ?? s.token, owner, repo);
+			}),
+			listCommits: (owner, repo, branch, token) => withTarget((s) => {
+				if (typeof this.gitlabCatalogService.fetchCommits !== 'function') {
+					throw new GitLabCatalogError('response');
+				}
+				return this.gitlabCatalogService.fetchCommits(s.target, token ?? s.token, owner, repo, branch);
+			}),
+			resolveCommitInfo: (owner, repo, sha, token) => withTarget((s) => {
+				if (typeof this.gitlabCatalogService.fetchCommit !== 'function') {
+					return Promise.resolve({});
+				}
+				return this.gitlabCatalogService.fetchCommit(s.target, token ?? s.token, owner, repo, sha);
+			}),
+		};
+	}
+
+	private async downloadGitLabReleaseAsset(asset: ModuleReleaseAssetInfo, token?: string): Promise<Buffer> {
+		const session = await this.gitlabAuthService?.getActiveSession();
+		if (!session) {
+			throw new Error(`Failed to download release asset ${asset.name}: HTTP 401`);
+		}
+		if (asset.providerBaseUrl && gitLabBaseUrl(session.target).toLowerCase() !== asset.providerBaseUrl.toLowerCase()) {
+			throw new Error(`Failed to download release asset ${asset.name}: HTTP 403`);
+		}
+		if (typeof this.gitlabCatalogService.downloadReleaseAsset !== 'function') {
+			throw new Error(`Failed to download release asset ${asset.name}: HTTP 501`);
+		}
+		return this.gitlabCatalogService.downloadReleaseAsset(session.target, token ?? session.token, asset);
+	}
+
+	private resolveEntryProvider(entry: { provider?: ModuleProviderKind; repoUrl?: string; source?: string }): ModuleProviderKind {
+		if (entry.provider) {
+			return entry.provider;
+		}
+		return inferProviderFromSourceUrl(entry.repoUrl ?? entry.source, this.getGitLabBaseUrl()) ?? 'github';
+	}
+
+	private async resolveAuthTokenForEntry(
+		entry: { provider?: ModuleProviderKind; repoUrl?: string; source?: string },
+		interactiveGitHub: boolean,
+	): Promise<string | undefined> {
+		if (this.resolveEntryProvider(entry) === 'gitlab') {
+			const session = await this.gitlabAuthService?.getActiveSession();
+			if (!session) {
+				return undefined;
+			}
+			const url = (entry.repoUrl ?? entry.source ?? '').trim();
+			const baseUrl = gitLabBaseUrl(session.target);
+			if (url && !url.toLowerCase().startsWith(baseUrl.toLowerCase())) {
+				return undefined;
+			}
+			return session.token;
+		}
+		return this.ensureToken(interactiveGitHub);
+	}
+
+	private promptManageAccountsToast(message: string): void {
+		const manageLabel = t('manageAccounts');
+		void vscode.window.showWarningMessage(message, manageLabel).then((chosen) => {
+			if (chosen === manageLabel) {
+				void vscode.commands.executeCommand(COMMAND_IDS.manageAccounts);
+			}
+		});
+	}
+
 	private getReadmeServiceDeps(): ReadmePreviewServiceDeps {
 		return {
 			readmeCache: this.readmeCache,
 			readmeAssetCache: this.readmeAssetCache,
 			githubService: this.githubService,
+			gitlabCatalogService: this.gitlabCatalogService,
+			getGitLabSession: async () => this.gitlabAuthService?.getActiveSession(),
+			onGitLabTokenRejected: (session: GitLabSession) => {
+				this.gitlabAuthService?.markTokenRejected(session.target, session.identity.id);
+			},
 			logger: this.logger,
 			ensureToken: (interactive) => this.ensureToken(interactive),
 		};
@@ -327,6 +468,11 @@ export class ModuleManagerController {
 		}));
 		// 扩展停用时清理 git watcher 与待执行的去抖刷新（issue #90）
 		subscriptions.push(new vscode.Disposable(() => this.disposeGitWatcher()));
+		if (typeof this.gitlabAuthService?.onDidChangeStatus === 'function') {
+			subscriptions.push(this.gitlabAuthService.onDidChangeStatus((status) => {
+				void this.handleGitLabStatusChange(status);
+			}));
+		}
 
 		this.registerCommand(subscriptions, COMMAND_IDS.login, () => this.loginCommand());
 		this.registerCommand(subscriptions, COMMAND_IDS.logout, () => this.logoutCommand());
@@ -344,6 +490,7 @@ export class ModuleManagerController {
 		this.registerCommand(subscriptions, COMMAND_IDS.contextClearModuleSelection, (context?: WebviewModuleContext) => this.contextClearModuleSelectionCommand(context));
 		this.registerCommand(subscriptions, COMMAND_IDS.contextOpenFolder, (context?: WebviewModuleContext) => this.contextOpenFolderCommand(context));
 		this.registerCommand(subscriptions, COMMAND_IDS.contextOpenRepository, (context?: WebviewModuleContext) => this.contextOpenRepositoryCommand(context));
+		this.registerCommand(subscriptions, COMMAND_IDS.contextOpenGitLabRepository, (context?: WebviewModuleContext) => this.contextOpenRepositoryCommand(context));
 		this.registerCommand(subscriptions, COMMAND_IDS.contextStarModule, (context?: WebviewModuleContext) => this.contextStarModuleCommand(context));
 		this.registerCommand(subscriptions, COMMAND_IDS.contextUnstarModule, (context?: WebviewModuleContext) => this.contextUnstarModuleCommand(context));
 		this.registerCommand(subscriptions, COMMAND_IDS.contextLockLocalModule, (context?: WebviewModuleContext) => this.contextLockLocalModuleCommand(context));
@@ -360,13 +507,20 @@ export class ModuleManagerController {
 		void Promise.resolve().then(() => {
 			const cached = this.cacheStore.getModuleSnapshot();
 			this.restoreCachedAuthentication(this.cacheStore.getAuthSnapshot());
+			if (this.gitlabAuthService && 'account' in this.gitlabAuthService.status) {
+				void this.handleGitLabStatusChange(this.gitlabAuthService.status);
+			}
 			if (typeof this.treeDataProvider.setOfflineMode === 'function') {
 				this.treeDataProvider.setOfflineMode(true);
 			}
+			this.lastGitHubRefreshAt = cached?.lastRefreshAt;
 			this.updateLastRefreshDescription(cached);
 			if (cached) {
 				this.applyCachedModules(cached);
+			} else if (this.gitlabModules.length > 0) {
+				this.publishCombinedModules();
 			} else {
+				this.githubModules = [];
 				this.availableModules = [];
 				this.setSelectedModuleKeys([]);
 				this.treeDataProvider.setError(t('noCachedModulesBody'));
@@ -416,14 +570,32 @@ export class ModuleManagerController {
 		}
 		const { workspaceFolder, repoRoot, workspaceRoot: applyRoot } = ctx;
 
-		let authToken = await this.ensureToken(false);
-		if (!authToken && selectedEntries.some((moduleEntry) => moduleEntry.visibility === 'private')) {
-			authToken = await this.ensureToken(true);
-			if (!authToken) {
+		const githubEntries = selectedEntries.filter((e) => this.resolveEntryProvider(e) === 'github');
+		const gitlabEntries = selectedEntries.filter((e) => this.resolveEntryProvider(e) === 'gitlab');
+
+		let githubToken = githubEntries.length > 0 ? await this.ensureToken(false) : undefined;
+		if (!githubToken && githubEntries.some((moduleEntry) => moduleEntry.visibility === 'private')) {
+			githubToken = await this.ensureToken(true);
+			if (!githubToken) {
 				void vscode.window.showWarningMessage(t('signInRequiredForPrivate'));
 				return;
 			}
 		}
+
+		let gitlabToken: string | undefined;
+		if (gitlabEntries.length > 0) {
+			const glSession = await this.gitlabAuthService?.getActiveSession();
+			const baseUrl = glSession ? gitLabBaseUrl(glSession.target).toLowerCase() : '';
+			const allMatch = Boolean(glSession) && gitlabEntries.every((e) => e.repoUrl.toLowerCase().startsWith(baseUrl));
+			if (allMatch && glSession) {
+				gitlabToken = glSession.token;
+			} else if (gitlabEntries.some((e) => e.visibility === 'private')) {
+				this.promptManageAccountsToast(t('gitlabSignInRequiredForPrivate'));
+				return;
+			}
+		}
+		const tokenForModule = (moduleEntry: CsmModuleEntry): string | undefined =>
+			this.resolveEntryProvider(moduleEntry) === 'gitlab' ? gitlabToken : githubToken;
 
 		const initialConfig = await this.resolveLocalModuleConfig(workspaceFolder, applyRoot);
 		if (!initialConfig) {
@@ -432,7 +604,13 @@ export class ModuleManagerController {
 		let config: LocalModuleConfig = initialConfig;
 		await this.refreshWorkspaceInitializationState({ prompt: false });
 
-		const applyMethod = await this.promptApplyMethod(selectedEntries.length, { gitAvailable: !!repoRoot });
+		const singleProvider: ModuleProviderKind = selectedEntries.length === 1
+			? this.resolveEntryProvider(selectedEntries[0])
+			: 'github';
+		const applyMethod = await this.promptApplyMethod(selectedEntries.length, {
+			gitAvailable: !!repoRoot,
+			provider: singleProvider,
+		});
 		if (!applyMethod) {
 			return;
 		}
@@ -447,7 +625,8 @@ export class ModuleManagerController {
 		// - 多选：不提供版本选择，沿用默认分支（现状）
 		let versionSelection: ModuleVersionSelection | undefined;
 		if (applyMethod === 'release') {
-			versionSelection = await this.promptReleaseSelection(selectedEntries[0], authToken);
+			const singleEntry = selectedEntries[0];
+			versionSelection = await this.promptReleaseSelection(singleEntry, tokenForModule(singleEntry));
 			if (!versionSelection) {
 				return;
 			}
@@ -462,7 +641,7 @@ export class ModuleManagerController {
 					branch: defaultBranch,
 					moduleLabel: `${singleEntry.owner}/${singleEntry.name}`,
 				},
-				authToken,
+				tokenForModule(singleEntry),
 				{
 					label: t('applyUseDefaultBranchOption', { branch: defaultBranch }),
 					detail: t('applyUseDefaultBranchDetail', { branch: defaultBranch }),
@@ -490,7 +669,7 @@ export class ModuleManagerController {
 			void vscode.window.showWarningMessage(`${prefix}: ${occupiedTargets.join(', ')}`);
 			return;
 		}
-		const applyMethodLabel = getApplyMethodLabel(applyMethod);
+		const applyMethodLabel = getApplyMethodLabel(applyMethod, singleProvider);
 
 		// 单选且选择了具体版本时，确认框展示目标版本（issue #37）
 		const versionLabel = versionSelection && versionSelection.kind !== 'latest'
@@ -544,7 +723,7 @@ export class ModuleManagerController {
 										config,
 										moduleEntry,
 										applyMethod,
-										authToken,
+										tokenForModule(moduleEntry),
 										(msg) => progress.report({ message: msg }),
 										explicitTargetPath,
 										versionSelection && versionSelection.kind !== 'latest' ? versionSelection : undefined,
@@ -589,7 +768,7 @@ export class ModuleManagerController {
 								config,
 								moduleEntry,
 								applyMethod,
-								authToken,
+								tokenForModule(moduleEntry),
 								(msg) => progress.report({ message: msg }),
 								explicitTargetPath,
 								versionSelection && versionSelection.kind !== 'latest' ? versionSelection : undefined,
@@ -622,11 +801,9 @@ export class ModuleManagerController {
 		// 单选指定版本时，应用成功后缓存提交信息，便于侧边栏展示当前版本（issue #37）
 		if (versionSelection && versionSelection.kind !== 'latest' && appliedCount > 0) {
 			const singleEntry = selectedEntries[0];
-			const appliedEntry = Object.values(config.modules).find(
-				(module) => module.owner === singleEntry.owner && module.name === singleEntry.name,
-			);
+			const appliedEntry = this.findAppliedEntryFor(config, singleEntry);
 			if (appliedEntry) {
-				await this.cacheModuleVersionInfo(appliedEntry, singleEntry, versionSelection, authToken);
+				await this.cacheModuleVersionInfo(appliedEntry, singleEntry, versionSelection, tokenForModule(singleEntry));
 			}
 		}
 
@@ -748,8 +925,16 @@ export class ModuleManagerController {
 			void vscode.window.showErrorMessage(t('workspaceNotGitRepo'));
 			return;
 		}
-		const moduleEntry = this.findAvailableModule(target.owner, target.name) ?? this.synthesizeModuleEntry(target);
-		const authToken = await this.ensureToken(moduleEntry.visibility === 'private');
+		const moduleEntry = this.findAvailableModuleForConfigEntry(target) ?? this.synthesizeModuleEntry(target);
+		const targetProvider = this.resolveEntryProvider({ provider: moduleEntry.provider, source: target.source });
+		const authToken = await this.resolveAuthTokenForEntry(
+			{ provider: targetProvider, repoUrl: moduleEntry.repoUrl, source: target.source },
+			targetProvider === 'github' && moduleEntry.visibility === 'private',
+		);
+		if (!authToken && targetProvider === 'gitlab' && moduleEntry.visibility === 'private') {
+			this.promptManageAccountsToast(t('gitlabSignInRequiredForPrivate'));
+			return;
+		}
 		const targetLabel = `${target.owner}/${target.name}`;
 		try {
 			// 第一步：选择版本来源
@@ -985,7 +1170,12 @@ export class ModuleManagerController {
 		moduleEntry: CsmModuleEntry,
 		authToken: string | undefined,
 	): Promise<ModuleVersionSelection | undefined> {
-		const releases = await this.versionService.listReleases(moduleEntry.owner, moduleEntry.name, authToken);
+		const releases = await this.versionService.listReleases(
+			moduleEntry.owner,
+			moduleEntry.name,
+			authToken,
+			moduleEntry.repoUrl,
+		);
 		const branch = moduleEntry.defaultBranch || 'main';
 		return this.pickRelease(releases, branch);
 	}
@@ -1226,33 +1416,49 @@ export class ModuleManagerController {
 			return;
 		}
 
-		// 三选一选择器：submodule / copy / GitHub Release（当前方式标识）
-		const nextMethod = await this.promptSwitchMethod(target.method);
+		const targetProvider = this.resolveEntryProvider({ provider: entry.provider, source: target.source });
+		// 三选一选择器：submodule / copy / GitHub(GitLab) Release（当前方式标识）
+		const nextMethod = await this.promptSwitchMethod(target.method, targetProvider);
 		if (!nextMethod || nextMethod === target.method) {
 			return;
 		}
 
-		let authToken: string | undefined;
+		let authToken = await this.resolveAuthTokenForEntry(
+			{ provider: targetProvider, repoUrl: entry.repoUrl, source: target.source },
+			false,
+		);
 		let releaseSelection: ModuleVersionSelection | undefined;
 		if (nextMethod === 'release') {
 			// 切到 release：弹 release 列表选具体一个
-			authToken = await this.ensureToken(entry.visibility === 'private');
+			if (!authToken && entry.visibility === 'private') {
+				if (targetProvider === 'gitlab') {
+					this.promptManageAccountsToast(t('gitlabSignInRequiredForPrivate'));
+					return;
+				}
+				authToken = await this.ensureToken(true);
+			}
 			releaseSelection = await this.promptReleaseSelection(entry.moduleEntry, authToken);
 			if (!releaseSelection) {
 				return;
 			}
-		} else if (nextMethod === 'submodule' && entry.visibility === 'private') {
-			authToken = await this.ensureToken(true);
-			if (!authToken) {
-				void vscode.window.showWarningMessage(t('signInRequiredToSwitchPrivateModule'));
+		} else if (!authToken && entry.visibility === 'private') {
+			if (targetProvider === 'gitlab') {
+				this.promptManageAccountsToast(t('gitlabSignInRequiredForPrivate'));
 				return;
+			}
+			if (nextMethod === 'submodule') {
+				authToken = await this.ensureToken(true);
+				if (!authToken) {
+					void vscode.window.showWarningMessage(t('signInRequiredToSwitchPrivateModule'));
+					return;
+				}
 			}
 		}
 
 		const repository = path.basename(repoRoot) || workspaceFolder.name;
 		const moduleLabel = `${target.owner}/${target.name}`;
-		const currentMethodLabel = getApplyMethodLabel(target.method);
-		const nextMethodLabel = getApplyMethodLabel(nextMethod);
+		const currentMethodLabel = getApplyMethodLabel(target.method, targetProvider);
+		const nextMethodLabel = getApplyMethodLabel(nextMethod, targetProvider);
 
 		// 从 copy/submodule 切到 release 会整体替换目录（无 zip 备份提示）；copy → submodule 保留 zip 备份提示
 		const isCopyToSubmodule = target.method === 'copy' && nextMethod === 'submodule';
@@ -1324,11 +1530,19 @@ export class ModuleManagerController {
 		await this.refreshSidebarWorkspaceState({ forceFixedVersionCheck: true });
 	}
 
-	private async promptSwitchMethod(current: ModuleApplyMethod): Promise<ModuleApplyMethod | undefined> {
+	private async promptSwitchMethod(
+		current: ModuleApplyMethod,
+		provider: ModuleProviderKind = 'github',
+	): Promise<ModuleApplyMethod | undefined> {
+		const isGitLab = provider === 'gitlab';
 		const options: Array<{ method: ModuleApplyMethod; label: string; description: string }> = [
 			{ method: 'submodule', label: t('applyMethodSubmoduleLabel'), description: t('applyMethodSubmoduleDescription') },
 			{ method: 'copy', label: t('applyMethodCopyLabel'), description: t('applyMethodCopyDescription') },
-			{ method: 'release', label: t('applyMethodReleaseLabel'), description: t('applyMethodReleaseDescription') },
+			{
+				method: 'release',
+				label: isGitLab ? t('applyMethodGitLabReleaseLabel') : t('applyMethodReleaseLabel'),
+				description: isGitLab ? t('applyMethodGitLabReleaseDescription') : t('applyMethodReleaseDescription'),
+			},
 		];
 		const items: Array<ApplyMethodQuickPickItem & { picked?: boolean }> = options.map((option) => ({
 			label: option.label,
@@ -1574,9 +1788,33 @@ export class ModuleManagerController {
 			return;
 		}
 
-		const token = await this.ensureToken(true);
+		const ghSession = await this.authService.getSessionSilently();
+		const glSession = await this.gitlabAuthService?.getActiveSession();
+		const canUseGitLab = Boolean(glSession) && typeof this.gitlabCatalogService.createProject === 'function';
+
+		let targetProvider: ModuleProviderKind = 'github';
+		if (ghSession && canUseGitLab && glSession) {
+			const pickedProvider = await this.promptCreateRepositoryProvider(targetFolder.path, ghSession.account.label, glSession);
+			if (!pickedProvider) {
+				return;
+			}
+			targetProvider = pickedProvider;
+		} else if (!ghSession && canUseGitLab) {
+			targetProvider = 'gitlab';
+		}
+
+		if (targetProvider === 'gitlab' && glSession) {
+			await this.createAndPublishGitLabRepository(workspaceFolder, workspaceRoot, repoRoot, targetFolder, folderAbsolutePath, glSession);
+			return;
+		}
+
+		const token = ghSession?.accessToken ?? await this.ensureToken(true);
 		if (!token || typeof this.githubService.createRepository !== 'function') {
-			void vscode.window.showWarningMessage(t('signInRequiredForCreateRepository'));
+			if (this.gitlabAuthService) {
+				this.promptManageAccountsToast(t('signInRequiredForCreateOnlineRepository'));
+			} else {
+				void vscode.window.showWarningMessage(t('signInRequiredForCreateRepository'));
+			}
 			return;
 		}
 
@@ -1709,12 +1947,22 @@ export class ModuleManagerController {
 		}
 
 		if (this.availableModules.length === 0) {
-			await this.loadModules({
-				interactiveAuth: false,
-				showSuccessMessage: false,
-				showErrorMessage: true,
-				preserveVisibleModules: true,
-			});
+			const glSession = await this.gitlabAuthService?.getActiveSession();
+			const ghSession = await this.authService.getSessionSilently();
+			if (ghSession || !glSession) {
+				await this.loadModules({
+					interactiveAuth: false,
+					showSuccessMessage: false,
+					showErrorMessage: true,
+					preserveVisibleModules: true,
+				});
+			}
+			if (glSession && this.gitlabModules.length === 0) {
+				await this.loadGitLabModules(glSession, {
+					showSuccessMessage: false,
+					showErrorMessage: true,
+				});
+			}
 		}
 		if (this.availableModules.length === 0) {
 			void vscode.window.showWarningMessage(t('noRepositoriesAvailableToLink'));
@@ -1726,8 +1974,13 @@ export class ModuleManagerController {
 			return;
 		}
 
-		let authToken = await this.ensureToken(false);
+		const selectionProvider = this.resolveEntryProvider(selection);
+		let authToken = await this.resolveAuthTokenForEntry(selection, false);
 		if (!authToken && selection.visibility === 'private') {
+			if (selectionProvider === 'gitlab') {
+				this.promptManageAccountsToast(t('gitlabSignInRequiredForPrivate'));
+				return;
+			}
 			authToken = await this.ensureToken(true);
 			if (!authToken) {
 				void vscode.window.showWarningMessage(t('signInRequiredToLinkPrivateModule'));
@@ -1781,7 +2034,7 @@ export class ModuleManagerController {
 						: undefined;
 					const resolvedBranch = existingGitModule?.branch || branch;
 					const ref = existingGitModule?.ref
-						?? await this.workspaceModuleService.resolveRemoteBranchRef(workspaceRoot, selection.repoUrl, resolvedBranch, authToken);
+						?? await this.resolveBranchHeadRefForLink(workspaceRoot, selection, resolvedBranch, authToken);
 					const linkedMethod: ModuleApplyMethod = existingGitModule?.method ?? 'copy';
 					const locked = existingEntryAtPath ? this.isLocalModuleLocked(existingEntryAtPath) : true;
 					if (existingEntryAtPath && existingEntryAtPath.key !== moduleKey) {
@@ -1813,6 +2066,203 @@ export class ModuleManagerController {
 		await this.refreshSidebarWorkspaceState({ forceFixedVersionCheck: true });
 	}
 
+	private async resolveBranchHeadRefForLink(
+		workspaceRoot: string,
+		selection: CsmModuleEntry,
+		branch: string,
+		authToken?: string,
+	): Promise<string> {
+		if (this.resolveEntryProvider(selection) === 'gitlab') {
+			const glSession = await this.gitlabAuthService?.getActiveSession();
+			const baseUrl = glSession ? gitLabBaseUrl(glSession.target).toLowerCase() : '';
+			if (glSession && selection.repoUrl.toLowerCase().startsWith(baseUrl)) {
+				try {
+					const commits = await this.gitlabCatalogService.fetchCommits?.(
+						glSession.target,
+						glSession.token,
+						selection.owner,
+						selection.name,
+						branch,
+						1,
+					);
+					if (commits?.[0]?.sha && /^[0-9a-f]{40,64}$/i.test(commits[0].sha)) {
+						return commits[0].sha;
+					}
+				} catch {
+					// REST API 未取到时回退 Git CLI ls-remote
+				}
+			}
+		}
+		return this.workspaceModuleService.resolveRemoteBranchRef(workspaceRoot, selection.repoUrl, branch, authToken);
+	}
+
+	private async createAndPublishGitLabRepository(
+		workspaceFolder: vscode.WorkspaceFolder,
+		workspaceRoot: string,
+		repoRoot: string | undefined,
+		targetFolder: LocalUnmanagedFolderEntry,
+		folderAbsolutePath: string,
+		glSession: GitLabSession,
+	): Promise<void> {
+		if (typeof this.gitlabCatalogService.createProject !== 'function') {
+			this.promptManageAccountsToast(t('signInRequiredForCreateOnlineRepository'));
+			return;
+		}
+
+		let groups: GitLabGroupSummary[] = [];
+		if (typeof this.gitlabCatalogService.fetchCreatableGroups === 'function') {
+			try {
+				groups = await this.gitlabCatalogService.fetchCreatableGroups(glSession.target, glSession.token);
+			} catch (error) {
+				if (error instanceof GitLabCatalogError) {
+					if (error.failure === 'token') {
+						this.gitlabAuthService?.markTokenRejected(glSession.target, glSession.identity.id);
+					}
+					const msg = this.formatGitLabCatalogFailure(error, glSession);
+					this.promptManageAccountsToast(t('createGitLabRepositoryOwnerFetchFailed', { message: msg }));
+					return;
+				}
+				const message = getUserFacingErrorMessage(error, 'createRepo');
+				void vscode.window.showErrorMessage(t('createGitLabRepositoryOwnerFetchFailed', { message }));
+				return;
+			}
+		}
+
+		const projectConfig = await this.promptGitLabRepositoryCreation(targetFolder.name, glSession, groups);
+		if (!projectConfig) {
+			return;
+		}
+
+		const baseUrl = gitLabBaseUrl(glSession.target);
+		const visibilityLabel = projectConfig.visibility === 'public'
+			? t('createRepositoryPublicLabel')
+			: projectConfig.visibility === 'internal'
+				? t('createGitLabRepositoryInternalLabel')
+				: t('createRepositoryPrivateLabel');
+		const confirmation = await vscode.window.showWarningMessage(
+			t('createGitLabRepositoryConfirmation', {
+				visibility: visibilityLabel,
+				owner: projectConfig.ownerPath,
+				name: projectConfig.name,
+				baseUrl,
+				folder: targetFolder.path,
+				topics: projectConfig.topics.join(', '),
+			}),
+			{ modal: true },
+			t('createRepositoryAction'),
+		);
+		if (confirmation !== t('createRepositoryAction')) {
+			return;
+		}
+
+		const gitIdentity = await this.promptPublishGitIdentity(folderAbsolutePath);
+		if (!gitIdentity) {
+			return;
+		}
+
+		let projectCreated = false;
+		let createdProject: CreatedGitLabProject | undefined;
+		try {
+			let publishedHeadRef: string | undefined;
+			let publishedBranch: string | undefined;
+			let localStateSyncFailed = false;
+
+			await vscode.window.withProgress(
+				{
+					location: vscode.ProgressLocation.Notification,
+					title: t('createGitLabRepositoryProgress', { name: projectConfig.name }),
+					cancellable: false,
+				},
+				async () => {
+					const created = await this.gitlabCatalogService.createProject!(glSession.target, glSession.token, {
+						name: projectConfig.name,
+						namespaceId: projectConfig.namespaceId,
+						description: projectConfig.description,
+						visibility: projectConfig.visibility,
+						topics: projectConfig.topics,
+					});
+					createdProject = created;
+					projectCreated = true;
+
+					const publishedFolder = await this.workspaceModuleService.publishLocalFolder({
+						folderPath: folderAbsolutePath,
+						remoteUrl: created.httpCloneUrl,
+						authToken: glSession.token,
+						defaultBranch: created.defaultBranch || 'main',
+						commitMessage: t('publishInitialCommitMessage', { folder: targetFolder.name }),
+						authorName: gitIdentity.name,
+						authorEmail: gitIdentity.email,
+					});
+					publishedHeadRef = publishedFolder.headRef;
+					publishedBranch = publishedFolder.branch;
+				},
+			);
+
+			if (createdProject && publishedHeadRef) {
+				try {
+					await this.syncPublishedModuleEntryState(
+						workspaceFolder,
+						workspaceRoot,
+						repoRoot,
+						targetFolder,
+						createdProject.moduleEntry,
+						createdProject.httpCloneUrl,
+						publishedHeadRef,
+						publishedBranch,
+						glSession.token,
+					);
+					await this.refreshSidebarWorkspaceState({ forceFixedVersionCheck: true });
+				} catch (error) {
+					localStateSyncFailed = true;
+					const message = getUserFacingErrorMessage(error, 'config');
+					this.logger.error(`Created and published GitLab project ${createdProject.fullPath}, but failed to sync local state for ${targetFolder.path}: ${message}`);
+					void vscode.window.showWarningMessage(t('createGitLabRepositoryLocalStateSyncFailed', {
+						repository: createdProject.fullPath,
+						folder: targetFolder.path,
+						message,
+					}));
+				}
+			}
+
+			if (!localStateSyncFailed && createdProject) {
+				void vscode.window.showInformationMessage(t('createGitLabRepositoryPublishSuccess', { repository: createdProject.fullPath }));
+			}
+			await this.loadGitLabModules(glSession, {
+				showSuccessMessage: false,
+				showErrorMessage: false,
+			});
+		} catch (error) {
+			if (!projectCreated && error instanceof GitLabCatalogError) {
+				if (error.failure === 'permissions') {
+					this.promptManageAccountsToast(t('gitlabCreateRepoScopeRequired'));
+					return;
+				}
+				if (error.failure === 'token') {
+					this.gitlabAuthService?.markTokenRejected(glSession.target, glSession.identity.id);
+					this.promptManageAccountsToast(this.formatGitLabCatalogFailure(error, glSession));
+					return;
+				}
+				const msg = this.formatGitLabCatalogFailure(error, glSession);
+				void vscode.window.showErrorMessage(t('createGitLabRepositoryFailed', { message: msg }));
+				return;
+			}
+
+			const rawText = error instanceof Error ? error.message : String(error);
+			if (projectCreated && createdProject && /authentication failed|access denied|403|401|not allowed to push|you are not allowed/i.test(rawText)) {
+				this.promptManageAccountsToast(t('gitlabPushScopeRequired', { repository: createdProject.fullPath }));
+				return;
+			}
+
+			const message = getUserFacingErrorMessage(error, 'createRepo');
+			this.logger.error(`Failed to create or publish GitLab project for ${targetFolder.path}: ${message}`);
+			void vscode.window.showErrorMessage(
+				projectCreated && createdProject
+					? t('createGitLabRepositoryPublishFailed', { repository: createdProject.fullPath, folder: targetFolder.path, message })
+					: t('createGitLabRepositoryFailed', { message }),
+			);
+		}
+	}
+
 	private async syncPublishedLocalFolderState(
 		workspaceFolder: vscode.WorkspaceFolder,
 		workspaceRoot: string,
@@ -1823,9 +2273,33 @@ export class ModuleManagerController {
 		branch: string | undefined,
 		authToken: string,
 	): Promise<void> {
+		const moduleEntry = mapRepoToModuleEntry(repository);
+		await this.syncPublishedModuleEntryState(
+			workspaceFolder,
+			workspaceRoot,
+			repoRoot,
+			folder,
+			moduleEntry,
+			this.toGitRemoteUrl(repository.html_url),
+			headRef,
+			branch,
+			authToken,
+		);
+	}
+
+	private async syncPublishedModuleEntryState(
+		workspaceFolder: vscode.WorkspaceFolder,
+		workspaceRoot: string,
+		repoRoot: string | undefined,
+		folder: LocalUnmanagedFolderEntry,
+		moduleEntry: CsmModuleEntry,
+		remoteUrl: string,
+		headRef: string,
+		branch: string | undefined,
+		authToken: string,
+	): Promise<void> {
 		const config = await this.tryLoadSidebarLocalModuleConfig(workspaceFolder, workspaceRoot)
 			?? await this.initializePublishedFolderConfig(workspaceRoot, folder);
-		const moduleEntry = mapRepoToModuleEntry(repository);
 		const targetPath = this.workspaceModuleService.normalizeRootPath(folder.path);
 		let nextMethod: ModuleApplyMethod = 'copy';
 		let nextRef = headRef;
@@ -1834,7 +2308,7 @@ export class ModuleManagerController {
 			const converted = await this.workspaceModuleService.convertPublishedFolderToSubmodule({
 				repoRoot,
 				targetRelativePath: targetPath,
-				remoteUrl: this.toGitRemoteUrl(repository.html_url),
+				remoteUrl,
 				branch: nextBranch,
 				authToken,
 			});
@@ -1854,7 +2328,7 @@ export class ModuleManagerController {
 			locked: true,
 		};
 		const lockedEntry = await this.setLocalModuleLockState(workspaceRoot, nextEntry, true);
-		// 本地模块（method: local）创建 GitHub 仓库成功后升级为已管理：先移除原 local 记录
+		// 本地模块（method: local）创建在线仓库成功后升级为已管理：先移除原 local 记录
 		const existingLocalAtPath = Object.values(config.modules).find(
 			(entry) => entry.method === 'local' && this.workspaceModuleService.normalizeRootPath(entry.path) === targetPath,
 		);
@@ -1912,7 +2386,37 @@ export class ModuleManagerController {
 		if (!entry) {
 			return candidates.length === 1 ? candidates[0] : undefined;
 		}
-		return candidates.find((m) => m.owner === entry.owner && m.name === entry.name);
+		if (entry.repoUrl) {
+			const normalizedEntrySource = this.normalizeModuleSource(entry.repoUrl);
+			const exactSourceMatch = candidates.find((m) => Boolean(m.source) && this.normalizeModuleSource(m.source) === normalizedEntrySource);
+			if (exactSourceMatch) {
+				return exactSourceMatch;
+			}
+			if (this.resolveEntryProvider(entry) === 'gitlab') {
+				return candidates.find((m) =>
+					this.resolveEntryProvider({ source: m.source }) === 'gitlab'
+					&& m.owner === entry.owner
+					&& m.name === entry.name,
+				);
+			}
+		}
+		return candidates.find((m) => this.resolveEntryProvider({ source: m.source }) !== 'gitlab' && m.owner === entry.owner && m.name === entry.name)
+			?? candidates.find((m) => m.owner === entry.owner && m.name === entry.name);
+	}
+
+	private findAvailableModuleForConfigEntry(configEntry: LocalModuleConfigEntry): CsmModuleEntry | undefined {
+		if (configEntry.source) {
+			const normalized = this.normalizeModuleSource(configEntry.source);
+			const bySource = this.availableModules.find((m) => this.normalizeModuleSource(m.repoUrl) === normalized);
+			if (bySource) {
+				return bySource;
+			}
+		}
+		if (this.resolveEntryProvider({ source: configEntry.source }) === 'gitlab') {
+			return this.availableModules.find((m) => m.provider === 'gitlab' && m.owner === configEntry.owner && m.name === configEntry.name);
+		}
+		return this.findAvailableModule(configEntry.owner, configEntry.name)
+			?? this.findAvailableModuleByRepoName(configEntry.name);
 	}
 
 	private findAppliedLocalManagedEntry(config: LocalModuleConfig, entry: LocalManagedModuleEntry): LocalModuleConfigEntry | undefined {
@@ -1965,12 +2469,14 @@ export class ModuleManagerController {
 	}
 
 	private findAvailableModule(owner: string, name: string): CsmModuleEntry | undefined {
-		return this.availableModules.find((m) => m.owner === owner && m.name === name);
+		return this.availableModules.find((m) => (m.provider ?? 'github') === 'github' && m.owner === owner && m.name === name);
 	}
 
 	private synthesizeModuleEntry(entry: LocalModuleConfigEntry): CsmModuleEntry {
+		const provider = inferProviderFromSourceUrl(entry.source, this.getGitLabBaseUrl());
 		return {
 			id: 0,
+			provider,
 			owner: entry.owner,
 			name: entry.name,
 			description: '',
@@ -2021,6 +2527,10 @@ export class ModuleManagerController {
 		await this.initializeLocalModuleConfig(repoRoot, getWorkspaceInitPrompt(defaultRoot));
 		await this.refreshSidebarWorkspaceState({ forceFixedVersionCheck: true });
 		await this.refreshWorkspaceInitializationState({ prompt: false });
+	}
+
+	public async getGitHubAccountLabel(): Promise<string | undefined> {
+		return (await this.authService.getSessionSilently())?.account.label;
 	}
 
 	public async loginCommand(): Promise<void> {
@@ -2119,28 +2629,68 @@ export class ModuleManagerController {
 	}
 
 	/**
-	 * 刷新入口（issue #76）：让用户选择是刷新在线模块目录缓存，还是重新搜索本地模块。
-	 * 两种模式完成后都会重算本地工作区状态与初始化提示。
+	 * 刷新入口：展示 5 项菜单（全部在线 / GitHub / GitLab / 重新搜索本地 / 根据本地 submodule 更新配置），
+	 * 在线刷新项的启用与禁用状态严格对齐对应平台的登录状态。
 	 */
 	public async refreshCommand(): Promise<void> {
+		const ghSession = await this.authService.getSessionSilently();
+		if (ghSession) {
+			await this.storeAuthenticatedSession(ghSession);
+		} else if (this.currentAccountId) {
+			await this.clearAuthenticatedSession();
+			await this.applyPublicCachedModules();
+		}
+		const glSession = await this.gitlabAuthService?.getActiveSession();
+		const ghSignedIn = Boolean(ghSession);
+		const glSignedIn = Boolean(glSession);
+		const anyOnlineSignedIn = ghSignedIn || glSignedIn;
+
+		const allOnlineDetail = ghSignedIn && glSignedIn
+			? t('refreshAllOnlineCatalogsBothDetail')
+			: anyOnlineSignedIn
+				? t('refreshAllOnlineCatalogsSingleDetail', { source: ghSignedIn ? t('accountGitHub') : t('accountGitLab') })
+				: t('refreshAllOnlineCatalogsDisabledDetail');
+
+		const items: RefreshModeQuickPickItem[] = [
+			{
+				label: anyOnlineSignedIn ? t('refreshAllOnlineCatalogsLabel') : t('refreshAllOnlineCatalogsDisabledLabel'),
+				detail: allOnlineDetail,
+				mode: 'online',
+				disabled: !anyOnlineSignedIn,
+			},
+			{
+				label: ghSignedIn ? t('refreshGitHubCatalogLabel') : t('refreshGitHubCatalogDisabledLabel'),
+				detail: ghSignedIn
+					? t('refreshGitHubCatalogSignedInDetail', { account: ghSession!.account.label })
+					: t('refreshGitHubCatalogDisabledDetail'),
+				mode: 'online-github',
+				disabled: !ghSignedIn,
+			},
+			{
+				label: glSignedIn ? t('refreshGitLabCatalogLabel') : t('refreshGitLabCatalogDisabledLabel'),
+				detail: glSignedIn
+					? t('refreshGitLabCatalogSignedInDetail', {
+						account: glSession!.identity.username,
+						address: gitLabBaseUrl(glSession!.target),
+					})
+					: t('refreshGitLabCatalogDisabledDetail'),
+				mode: 'online-gitlab',
+				disabled: !glSignedIn,
+			},
+			{
+				label: t('refreshLocalModulesLabel'),
+				detail: t('refreshLocalModulesDetail'),
+				mode: 'local',
+			},
+			{
+				label: t('refreshSyncSubmodulesLabel'),
+				detail: t('refreshSyncSubmodulesDetail'),
+				mode: 'sync-submodules',
+			},
+		];
+
 		const pick = await vscode.window.showQuickPick<RefreshModeQuickPickItem>(
-			[
-				{
-					label: t('refreshOnlineCatalogLabel'),
-					detail: t('refreshOnlineCatalogDetail'),
-					mode: 'online',
-				},
-				{
-					label: t('refreshLocalModulesLabel'),
-					detail: t('refreshLocalModulesDetail'),
-					mode: 'local',
-				},
-				{
-					label: t('refreshSyncSubmodulesLabel'),
-					detail: t('refreshSyncSubmodulesDetail'),
-					mode: 'sync-submodules',
-				},
-			],
+			items,
 			{ placeHolder: t('refreshModePickPlaceholder') },
 		);
 		if (!pick) {
@@ -2154,7 +2704,34 @@ export class ModuleManagerController {
 			await this.syncConfigFromLocalSubmodules();
 			return;
 		}
-		await this.refreshOnlineCatalog();
+
+		const isDisabledPick = Boolean(pick.disabled)
+			|| (pick.mode === 'online' && !anyOnlineSignedIn)
+			|| (pick.mode === 'online-github' && !ghSignedIn)
+			|| (pick.mode === 'online-gitlab' && !glSignedIn);
+		if (isDisabledPick) {
+			const promptText = pick.mode === 'online-github'
+				? t('refreshDisabledSignInPrompt', { provider: t('accountGitHub') })
+				: pick.mode === 'online-gitlab'
+					? t('refreshDisabledSignInPrompt', { provider: t('accountGitLab') })
+					: t('refreshAllDisabledSignInPrompt');
+			const manageAction = t('manageAccounts');
+			const selectedAction = await vscode.window.showWarningMessage(promptText, manageAction);
+			if (selectedAction === manageAction) {
+				await vscode.commands.executeCommand(COMMAND_IDS.manageAccounts);
+			}
+			return;
+		}
+
+		if (pick.mode === 'online-github') {
+			await this.refreshOnlineCatalog();
+			return;
+		}
+		if (pick.mode === 'online-gitlab') {
+			await this.refreshGitLabCatalog(glSession!);
+			return;
+		}
+		await this.refreshAllSignedInOnlineCatalogs({ ghSignedIn, glSession });
 	}
 
 	/**
@@ -2250,6 +2827,41 @@ export class ModuleManagerController {
 		);
 	}
 
+	private async refreshGitLabCatalog(session: GitLabSession): Promise<void> {
+		await vscode.window.withProgress(
+			{ location: vscode.ProgressLocation.Notification, title: t('outputChannelName') },
+			async (progress) => {
+				progress.report({ message: t('fetchingGitLabCatalog') });
+				try {
+					await this.loadGitLabModules(session, { showSuccessMessage: true, showErrorMessage: true });
+				} finally {
+					await this.refreshLocalModulesOnly();
+				}
+			},
+		);
+	}
+
+	private async refreshAllSignedInOnlineCatalogs(options: { ghSignedIn: boolean; glSession?: GitLabSession }): Promise<void> {
+		await vscode.window.withProgress(
+			{ location: vscode.ProgressLocation.Notification, title: t('outputChannelName') },
+			async (progress) => {
+				progress.report({ message: options.ghSignedIn ? t('fetchingCatalog') : t('fetchingGitLabCatalog') });
+				try {
+					const tasks: Array<Promise<void>> = [];
+					if (options.ghSignedIn) {
+						tasks.push(this.loadModules({ interactiveAuth: false, showSuccessMessage: true, showErrorMessage: true }));
+					}
+					if (options.glSession) {
+						tasks.push(this.loadGitLabModules(options.glSession, { showSuccessMessage: true, showErrorMessage: true }));
+					}
+					await Promise.all(tasks);
+				} finally {
+					await this.refreshLocalModulesOnly();
+				}
+			},
+		);
+	}
+
 	/**
 	 * 用户主动选择"重新搜索本地模块"：显示进度提示，并在完成后反馈扫描结果。
 	 */
@@ -2302,6 +2914,34 @@ export class ModuleManagerController {
 				return;
 			}
 		}
+
+		if (this.resolveEntryProvider(entry) === 'gitlab') {
+			const session = await this.gitlabAuthService?.getActiveSession();
+			if (!session || typeof this.gitlabCatalogService.setProjectStarred !== 'function') {
+				this.promptManageAccountsToast(t('gitlabSignInRequiredForPrivate'));
+				return;
+			}
+			try {
+				await this.gitlabCatalogService.setProjectStarred(session.target, session.token, entry, nextStarred);
+				this.updateAvailableModuleStarStates(new Map([[this.getModuleKey(entry), nextStarred]]));
+				await this.persistGitLabStarCache(session);
+			} catch (error) {
+				if (error instanceof GitLabCatalogError && error.failure === 'permissions') {
+					this.promptManageAccountsToast(t('gitlabStarScopeRequired'));
+					return;
+				}
+				if (error instanceof GitLabCatalogError && error.failure === 'token') {
+					this.gitlabAuthService?.markTokenRejected(session.target, session.identity.id);
+					this.promptManageAccountsToast(t('gitlabBadToken'));
+					return;
+				}
+				const message = error instanceof Error ? error.message : String(error);
+				this.logger.error(`Failed to update GitLab star for ${moduleLabel}: ${message}`);
+				void vscode.window.showErrorMessage(t('starUpdateFailed', { name: moduleLabel, message: t('gitlabNetwork') }));
+			}
+			return;
+		}
+
 		const token = await this.ensureToken(true);
 		if (!token || typeof this.githubService.setRepositoryStarred !== 'function') {
 			return;
@@ -2316,17 +2956,67 @@ export class ModuleManagerController {
 		}
 	}
 
-	private async autoStarImportedModules(entries: CsmModuleEntry[]): Promise<void> {
-		if (typeof this.githubService.setRepositoryStarred !== 'function') {
+	private async persistGitLabStarCache(session: GitLabSession): Promise<void> {
+		const scopeKey = getGitLabScopeKey(session);
+		const existing = this.cacheStore.getGitLabModuleSnapshot(scopeKey);
+		if (!existing) {
 			return;
 		}
+		const byKey = new Map(this.gitlabModules.map((m) => [this.getModuleKey(m), m.starred]));
+		const nextModules = existing.modules.map((m) => {
+			const star = byKey.get(this.getModuleKey(m));
+			return typeof star === 'boolean' ? { ...m, starred: star } : m;
+		});
+		await this.cacheStore.setGitLabModuleSnapshot(scopeKey, nextModules, {
+			lastRefreshAt: existing.lastRefreshAt,
+			refreshAccountId: existing.refreshAccountId,
+			refreshAccountLabel: existing.refreshAccountLabel,
+		});
+	}
 
+	private async autoStarImportedModules(entries: CsmModuleEntry[]): Promise<void> {
 		const config = vscode.workspace.getConfiguration(CONFIG_SECTIONS.moduleManager);
 		const autoStarModuleRepo = config.get<boolean>(CONFIG_KEYS.autoStarModuleRepo, true);
 		const autoStarCsmCore = config.get<boolean>(CONFIG_KEYS.autoStarCsmCore, true);
 
-		// 如果没有需要 star 的操作，提前返回
 		if (!autoStarModuleRepo && !autoStarCsmCore) {
+			return;
+		}
+
+		const githubEntries = entries.filter((e) => this.resolveEntryProvider(e) === 'github');
+		const gitlabEntries = entries.filter((e) => this.resolveEntryProvider(e) === 'gitlab');
+
+		// 1. GitLab 模块最佳努力自动 Star（不触发跨平台 GitHub autoStarCsmCore）
+		if (autoStarModuleRepo && gitlabEntries.length > 0 && typeof this.gitlabCatalogService.setProjectStarred === 'function') {
+			const glSession = await this.gitlabAuthService?.getActiveSession();
+			if (glSession) {
+				const glUpdates = new Map<string, boolean>();
+				const seenGl = new Set<string>();
+				for (const entry of gitlabEntries) {
+					const key = this.getModuleKey(entry);
+					if (seenGl.has(key) || entry.starred === true) {
+						continue;
+					}
+					seenGl.add(key);
+					try {
+						await this.gitlabCatalogService.setProjectStarred(glSession.target, glSession.token, entry, true);
+						glUpdates.set(key, true);
+					} catch (error) {
+						this.logger.warn(`Failed to auto-star GitLab project ${entry.owner}/${entry.name}: ${error instanceof Error ? error.message : String(error)}`);
+					}
+				}
+				if (glUpdates.size > 0) {
+					this.updateAvailableModuleStarStates(glUpdates);
+					await this.persistGitLabStarCache(glSession);
+				}
+			}
+		}
+
+		// 仅当本次应用包含 GitHub 模块（或未传入任何模块条目）时，才执行 GitHub 自动 Star 与 CSM Core Star
+		if (entries.length > 0 && githubEntries.length === 0) {
+			return;
+		}
+		if (typeof this.githubService.setRepositoryStarred !== 'function') {
 			return;
 		}
 
@@ -2335,11 +3025,11 @@ export class ModuleManagerController {
 			return;
 		}
 
-		// Star 已应用的模块仓库
-		if (autoStarModuleRepo && entries.length > 0) {
+		// Star 已应用的 GitHub 模块仓库
+		if (autoStarModuleRepo && githubEntries.length > 0) {
 			const updates = new Map<string, boolean>();
 			const seen = new Set<string>();
-			for (const entry of entries) {
+			for (const entry of githubEntries) {
 				const key = this.getModuleKey(entry);
 				if (seen.has(key) || entry.starred === true) {
 					continue;
@@ -2425,7 +3115,7 @@ export class ModuleManagerController {
 			return;
 		}
 		let changed = false;
-		this.availableModules = this.availableModules.map((moduleEntry) => {
+		const applyUpdates = (list: CsmModuleEntry[]): CsmModuleEntry[] => list.map((moduleEntry) => {
 			const nextStarred = updates.get(this.getModuleKey(moduleEntry));
 			if (typeof nextStarred !== 'boolean' || moduleEntry.starred === nextStarred) {
 				return moduleEntry;
@@ -2436,6 +3126,9 @@ export class ModuleManagerController {
 				starred: nextStarred,
 			};
 		});
+		this.githubModules = applyUpdates(this.githubModules);
+		this.gitlabModules = applyUpdates(this.gitlabModules);
+		this.availableModules = applyUpdates(this.availableModules);
 		if (!changed) {
 			return;
 		}
@@ -2513,7 +3206,7 @@ export class ModuleManagerController {
 			// 新数据到达：立即预览渲染模块卡片，让用户看到内容
 			const modules = fetchResult.modules;
 			if (!options.preserveVisibleModules && typeof this.treeDataProvider.setModulesPreview === 'function') {
-				this.treeDataProvider.setModulesPreview(this.filterModules(modules));
+				this.treeDataProvider.setModulesPreview([...this.filterModules(modules), ...this.gitlabModules]);
 			}
 
 			// 阶段 3：并行补充 star 状态和 README 预加载
@@ -2540,7 +3233,7 @@ export class ModuleManagerController {
 					updateDetailProgress();
 				}),
 			]);
-			this.availableModules = modulesWithStarState;
+			this.githubModules = modulesWithStarState;
 			// Parallelized README prefetch with bounded concurrency to avoid blocking on large lists.
 			Object.assign(this.readmeCache, refreshedReadme);
 			const nextSnapshot = await this.cacheStore.setModuleSnapshot(modulesWithStarState, {
@@ -2576,8 +3269,8 @@ export class ModuleManagerController {
 	 */
 	private async detectRemoteVersionsBackground(token: string | undefined): Promise<void> {
 		const lvCache = this.cacheStore.getLvVersionCache();
-		// 筛选需要检测的模块：不在本地已应用列表中，且缓存中尚无版本
-		const needsDetection = this.availableModules.filter((m) => {
+		// 筛选需要检测的 GitHub 模块：不在本地已应用列表中，且缓存中尚无版本
+		const needsDetection = this.githubModules.filter((m) => {
 			const moduleKey = this.getModuleKey(m);
 			return !this.appliedModuleKeys.has(moduleKey) && !lvCache[moduleKey] && !m.labviewVersion;
 		});
@@ -2614,8 +3307,8 @@ export class ModuleManagerController {
 
 		if (cacheChanged) {
 			await this.cacheStore.setLvVersionCache(lvCache);
-			// 重新合并远程版本到 availableModules 并刷新 UI
-			this.availableModules = this.availableModules.map((m) => {
+			// 重新合并远程版本到 githubModules 并刷新合并后的 UI
+			this.githubModules = this.githubModules.map((m) => {
 				const moduleKey = this.getModuleKey(m);
 				const cachedVersion = lvCache[moduleKey];
 				if (!m.labviewVersion && cachedVersion) {
@@ -2623,9 +3316,50 @@ export class ModuleManagerController {
 				}
 				return m;
 			});
-			this.applyModuleSort();
-			this.treeDataProvider.setModules(this.availableModules);
+			this.publishCombinedModules();
 		}
+	}
+
+	/**
+	 * 后台检测 GitLab 远程仓库的 LabVIEW 开发版本（仅需 read_api 权限），
+	 * 单批最多检测 10 个未缓存且未应用的模块，完成后写回持久化缓存并刷新侧边栏。
+	 */
+	private async detectGitLabRemoteVersionsBackground(session: GitLabSession): Promise<void> {
+		const detectRemote = this.gitlabCatalogService.detectRemoteLabviewVersion?.bind(this.gitlabCatalogService);
+		if (!detectRemote) {
+			return;
+		}
+		const scopeKey = getGitLabScopeKey(session);
+		const lvCache = this.cacheStore.getLvVersionCache();
+		const needsDetection = this.gitlabModules.filter((m) => {
+			const moduleKey = this.getModuleKey(m);
+			return !this.appliedModuleKeys.has(moduleKey) && !lvCache[moduleKey] && !m.labviewVersion;
+		});
+		if (needsDetection.length === 0) {
+			return;
+		}
+
+		const toDetect = needsDetection.slice(0, 10);
+		let cacheChanged = false;
+		await Promise.all(
+			toDetect.map(async (entry) => {
+				const version = await detectRemote(session.target, session.token, entry);
+				if (version) {
+					lvCache[this.getModuleKey(entry)] = version;
+					cacheChanged = true;
+				}
+			}),
+		);
+
+		if (!cacheChanged) {
+			return;
+		}
+		await this.cacheStore.setLvVersionCache(lvCache);
+		if (this.currentGitLabScopeKey !== scopeKey) {
+			return;
+		}
+		this.gitlabModules = this.mergeCachedLvVersions(this.gitlabModules);
+		this.publishCombinedModules();
 	}
 
 	/**
@@ -2677,10 +3411,14 @@ export class ModuleManagerController {
 		// key=`owner/name`，value=检测时的本地 ref（透传时校验，避免过期误报）
 		const nextRemoteAhead = new Map<string, string>();
 
+		const glSession = await this.gitlabAuthService?.getActiveSession();
+		const tokenForConfig = (entry: LocalModuleConfigEntry): string | undefined =>
+			this.resolveEntryProvider({ source: entry.source }) === 'gitlab' ? glSession?.token : token;
+
 		await Promise.all([
 			...toBackfill.map(async (entry) => {
 				try {
-					const moduleEntry = this.findAvailableModule(entry.owner, entry.name)
+					const moduleEntry = this.findAvailableModuleForConfigEntry(entry)
 						?? this.synthesizeModuleEntry(entry);
 					const resolved = await this.versionService.resolveCommitInfo(
 						entry.owner,
@@ -2688,7 +3426,7 @@ export class ModuleManagerController {
 						entry.ref,
 						entry.source,
 						entry.branch || moduleEntry.defaultBranch || 'main',
-						token,
+						tokenForConfig(entry),
 					);
 					if (resolved.commitInfo || resolved.date) {
 						this.versionCache = {
@@ -2713,7 +3451,7 @@ export class ModuleManagerController {
 						workspaceRoot,
 						entry.source,
 						branch,
-						token,
+						tokenForConfig(entry),
 					);
 					if (!remoteRef) {
 						return;
@@ -3258,12 +3996,15 @@ export class ModuleManagerController {
 				? modules
 				: modules.filter((module) => module.visibility === 'public');
 		const visibleModules = this.filterModules(result);
-		// 合并远程 LV 版本缓存
+		return this.mergeCachedLvVersions(visibleModules);
+	}
+
+	private mergeCachedLvVersions(modules: CsmModuleEntry[]): CsmModuleEntry[] {
 		const lvCache = this.cacheStore.getLvVersionCache();
-		return visibleModules.map((m) => {
+		return modules.map((m) => {
 			const moduleKey = this.getModuleKey(m);
 			const cachedVersion = lvCache[moduleKey];
-			// 优先使用 GitHub topics 提取的版本，回退到远程缓存
+			// 优先使用仓库 topics 提取的版本，回退到远程缓存
 			let labviewVersion: string | undefined;
 			if (m.labviewVersion) {
 				labviewVersion = m.labviewVersion;
@@ -3279,12 +4020,207 @@ export class ModuleManagerController {
 		});
 	}
 
-	private applyCachedModules(snapshot: ModuleCacheSnapshot | undefined): void {
-		this.updateLastRefreshDescription(snapshot);
-		this.availableModules = this.getVisibleModulesFromSnapshot(snapshot);
+	private publishCombinedModules(): void {
+		this.availableModules = [...this.githubModules, ...this.gitlabModules];
 		this.applyModuleSort();
 		this.setSelectedModuleKeys([...this.selectedModuleKeys]);
 		this.treeDataProvider.setModules(this.availableModules);
+	}
+
+	private clearGitLabMemoryReadmeCache(scopePrefix = 'gitlab:'): void {
+		for (const key of Object.keys(this.readmeCache)) {
+			if (key.startsWith(scopePrefix)) {
+				delete this.readmeCache[key];
+			}
+		}
+	}
+
+	private getGitLabBaseUrl(): string | undefined {
+		const status = this.gitlabAuthService?.status;
+		return status && 'account' in status ? gitLabBaseUrl(status.account.target) : undefined;
+	}
+
+	private async handleGitLabStatusChange(status: GitLabStatus): Promise<void> {
+		if (!('account' in status) || status.phase === 'needsLogin') {
+			const targetScope = 'account' in status ? getGitLabScopeKey(status.account) : this.currentGitLabScopeKey;
+			const previousScope = this.currentGitLabScopeKey;
+			this.currentGitLabScopeKey = undefined;
+			this.lastGitLabRefreshAt = undefined;
+			if (targetScope) {
+				this.autoFetchedGitLabScopes.delete(targetScope);
+			}
+			if (previousScope) {
+				this.autoFetchedGitLabScopes.delete(previousScope);
+			}
+			this.clearGitLabMemoryReadmeCache(targetScope ? `${targetScope}:` : 'gitlab:');
+			const scopesToClear = new Set<string | undefined>([targetScope]);
+			if (previousScope && previousScope !== targetScope) {
+				scopesToClear.add(previousScope);
+			}
+			await Promise.all([...scopesToClear].flatMap((scope) => [
+				this.cacheStore.clearNonPublicGitLabCaches(scope),
+				this.readmeAssetCache.clearGitLabCache(scope),
+			]));
+			const hadGitLabModules = this.gitlabModules.length > 0;
+			this.gitlabModules = [];
+			this.treeDataProvider.setGitLabContext?.({ signedIn: false });
+			if (hadGitLabModules) {
+				this.publishCombinedModules();
+			}
+			return;
+		}
+
+		const scopeKey = getGitLabScopeKey(status.account);
+		if (this.currentGitLabScopeKey && this.currentGitLabScopeKey !== scopeKey) {
+			const oldScope = this.currentGitLabScopeKey;
+			this.autoFetchedGitLabScopes.delete(oldScope);
+			this.clearGitLabMemoryReadmeCache(`${oldScope}:`);
+			await Promise.all([
+				this.cacheStore.clearNonPublicGitLabCaches(oldScope),
+				this.readmeAssetCache.clearGitLabCache(oldScope),
+			]);
+		}
+		this.currentGitLabScopeKey = scopeKey;
+		const glSnapshot = this.cacheStore.getGitLabModuleSnapshot(scopeKey);
+		this.lastGitLabRefreshAt = glSnapshot?.lastRefreshAt;
+		this.gitlabModules = this.mergeCachedLvVersions(this.filterModules(glSnapshot?.modules ?? []));
+		this.treeDataProvider.setGitLabContext?.({
+			signedIn: true,
+			accountLabel: status.account.identity.username,
+			baseUrl: gitLabBaseUrl(status.account.target),
+			lastRefreshAt: this.lastGitLabRefreshAt,
+		});
+		if (glSnapshot || this.gitlabModules.length > 0 || this.githubModules.length > 0) {
+			this.updateLatestRefreshDescription();
+			this.publishCombinedModules();
+		}
+		if (status.phase === 'signedIn') {
+			const activeSession = await this.gitlabAuthService?.getActiveSession();
+			if (activeSession && getGitLabScopeKey(activeSession) === scopeKey) {
+				if (!glSnapshot && !this.autoFetchedGitLabScopes.has(scopeKey)) {
+					this.autoFetchedGitLabScopes.add(scopeKey);
+					void this.loadGitLabModules(activeSession, {
+						showSuccessMessage: false,
+						showErrorMessage: false,
+					});
+				} else if (this.gitlabModules.length > 0) {
+					void this.detectGitLabRemoteVersionsBackground(activeSession);
+				}
+			}
+		}
+	}
+
+	private async loadGitLabModules(
+		session: GitLabSession,
+		options: { showSuccessMessage: boolean; showErrorMessage: boolean },
+	): Promise<void> {
+		const scopeKey = getGitLabScopeKey(session);
+		this.autoFetchedGitLabScopes.add(scopeKey);
+		const preserveExisting = this.githubModules.length > 0 || this.gitlabModules.length > 0;
+		if (!preserveExisting) {
+			this.treeDataProvider.setLoading(t('fetchingGitLabCatalog'), true);
+		}
+		if (typeof this.treeDataProvider.setOfflineMode === 'function') {
+			this.treeDataProvider.setOfflineMode(false);
+		}
+
+		try {
+			const modules = await this.gitlabCatalogService.fetchModules(session.target, session.token, {
+				onProgress: (fetched) => {
+					if (!preserveExisting) {
+						this.treeDataProvider.setLoading(t('fetchingGitLabCatalogProgress', { fetched }));
+					}
+				},
+			});
+			const currentSession = await this.gitlabAuthService?.getActiveSession();
+			if (!currentSession || getGitLabScopeKey(currentSession) !== scopeKey) {
+				// 切换实例/账号或退出后的迟到响应直接丢弃
+				return;
+			}
+			this.clearGitLabMemoryReadmeCache(`${scopeKey}:`);
+			await this.readmeAssetCache.clearGitLabCache(scopeKey);
+			const snapshot = await this.cacheStore.setGitLabModuleSnapshot(scopeKey, modules, {
+				refreshAccountId: String(session.identity.id),
+				refreshAccountLabel: session.identity.username,
+			});
+			this.currentGitLabScopeKey = scopeKey;
+			this.lastGitLabRefreshAt = snapshot.lastRefreshAt;
+			this.gitlabModules = this.mergeCachedLvVersions(this.filterModules(snapshot.modules));
+			this.treeDataProvider.setGitLabContext?.({
+				signedIn: true,
+				accountLabel: session.identity.username,
+				baseUrl: gitLabBaseUrl(session.target),
+				lastRefreshAt: this.lastGitLabRefreshAt,
+			});
+			this.updateLatestRefreshDescription();
+			this.publishCombinedModules();
+			if (options.showSuccessMessage) {
+				void vscode.window.showInformationMessage(t('gitlabModulesLoaded', { count: this.gitlabModules.length }));
+			}
+			// 刷新 GitLab 在线目录后，异步探测未缓存模块的 LabVIEW 版本，并回填本地模块版本与新提交提示
+			void this.detectGitLabRemoteVersionsBackground(session);
+			void this.backfillAppliedModuleVersionInfos(this.currentToken);
+		} catch (error) {
+			const message = error instanceof GitLabCatalogError
+				? this.formatGitLabCatalogFailure(error, session)
+				: t('gitlabNetwork');
+			this.logger.error(`Failed to refresh GitLab modules: ${message}`);
+			this.treeDataProvider.setError(message);
+			if (options.showErrorMessage) {
+				if (error instanceof GitLabCatalogError && (error.failure === 'token' || error.failure === 'permissions')) {
+					const manageAction = t('manageAccounts');
+					void vscode.window.showErrorMessage(t('gitlabCatalogRefreshFailed', { message }), manageAction)
+						.then((chosen) => {
+							if (chosen === manageAction) {
+								void vscode.commands.executeCommand(COMMAND_IDS.manageAccounts);
+							}
+						});
+				} else {
+					void vscode.window.showErrorMessage(t('gitlabCatalogRefreshFailed', { message }));
+				}
+			}
+		}
+	}
+
+	private formatGitLabCatalogFailure(error: GitLabCatalogError, session: GitLabSession): string {
+		switch (error.failure) {
+			case 'token':
+				this.gitlabAuthService?.markTokenRejected(session.target, session.identity.id);
+				return t('gitlabBadToken');
+			case 'permissions':
+				return t('gitlabReadApiRequired');
+			case 'localOnly':
+				return t('gitlabLocalOnly');
+			case 'redirect':
+				return t('gitlabRedirect');
+			case 'response':
+				return t('gitlabInvalidResponse');
+			case 'network':
+				return t('gitlabNetwork');
+		}
+	}
+
+	private updateLatestRefreshDescription(): void {
+		const ghTime = this.lastGitHubRefreshAt ? Date.parse(this.lastGitHubRefreshAt) : NaN;
+		const glTime = this.lastGitLabRefreshAt ? Date.parse(this.lastGitLabRefreshAt) : NaN;
+		let latestIso: string | undefined;
+		if (!Number.isNaN(ghTime) && !Number.isNaN(glTime)) {
+			latestIso = ghTime >= glTime ? this.lastGitHubRefreshAt : this.lastGitLabRefreshAt;
+		} else if (!Number.isNaN(ghTime)) {
+			latestIso = this.lastGitHubRefreshAt;
+		} else if (!Number.isNaN(glTime)) {
+			latestIso = this.lastGitLabRefreshAt;
+		}
+		if (typeof this.treeDataProvider.setViewDescription === 'function') {
+			this.treeDataProvider.setViewDescription(this.getLastRefreshDescription(latestIso));
+		}
+	}
+
+	private applyCachedModules(snapshot: ModuleCacheSnapshot | undefined): void {
+		this.lastGitHubRefreshAt = snapshot?.lastRefreshAt;
+		this.updateLatestRefreshDescription();
+		this.githubModules = this.getVisibleModulesFromSnapshot(snapshot);
+		this.publishCombinedModules();
 	}
 
 	private async applyPublicCachedModules(): Promise<void> {
@@ -3293,9 +4229,15 @@ export class ModuleManagerController {
 			if (typeof this.treeDataProvider.setOfflineMode === 'function') {
 				this.treeDataProvider.setOfflineMode(true);
 			}
+			this.githubModules = [];
+			this.lastGitHubRefreshAt = undefined;
+			this.updateLatestRefreshDescription();
+			if (this.gitlabModules.length > 0) {
+				this.publishCombinedModules();
+				return;
+			}
 			this.availableModules = [];
 			this.setSelectedModuleKeys([]);
-			this.updateLastRefreshDescription(undefined);
 			this.treeDataProvider.setError(t('noCachedModulesBody'));
 			return;
 		}
@@ -3398,7 +4340,7 @@ export class ModuleManagerController {
 	}
 
 	private sameModule(left: CsmModuleEntry, right: CsmModuleEntry): boolean {
-		return left.owner === right.owner && left.name === right.name;
+		return this.getModuleKey(left) === this.getModuleKey(right);
 	}
 
 	private findAvailableModuleByKey(moduleKey: string): CsmModuleEntry | undefined {
@@ -3562,10 +4504,14 @@ export class ModuleManagerController {
 					};
 					return result;
 				}
-				const availableModule = this.findAvailableModule(configEntry.owner, configEntry.name)
-					?? availableModulesBySource.get(this.normalizeModuleSource(configEntry.source))
-					// GitHub 仓库转移：config 保留转移前旧 owner/source，仓库名相同即视为同一仓库
-					?? this.findAvailableModuleByRepoName(configEntry.name);
+				const inferredProvider = inferProviderFromSourceUrl(configEntry.source, this.getGitLabBaseUrl());
+				const exactSourceMatch = availableModulesBySource.get(this.normalizeModuleSource(configEntry.source));
+				const availableModule = exactSourceMatch
+					?? (inferredProvider !== 'gitlab'
+						? (this.findAvailableModule(configEntry.owner, configEntry.name)
+							// GitHub 仓库转移：config 保留转移前旧 owner/source，仓库名相同即视为同一仓库
+							?? this.findAvailableModuleByRepoName(configEntry.name))
+						: undefined);
 				const moduleEntry = availableModule ?? this.synthesizeModuleEntry(configEntry);
 				const versionCacheEntry = this.versionCache[`${configEntry.owner}/${configEntry.name}`];
 				const cacheMatchesRef = Boolean(versionCacheEntry && versionCacheEntry.ref === configEntry.ref);
@@ -3589,6 +4535,8 @@ export class ModuleManagerController {
 					remoteAhead: this.isRemoteAheadMarked(workspaceRoot, configEntry),
 					locked: this.isLocalModuleLocked(configEntry),
 					repoUrl: moduleEntry.repoUrl,
+					provider: availableModule?.provider ?? inferredProvider ?? 'github',
+					rawVisibility: availableModule?.rawVisibility,
 					description: moduleEntry.description,
 					visibility: moduleEntry.visibility,
 					topics: moduleEntry.topics,
@@ -3829,12 +4777,16 @@ export class ModuleManagerController {
 				return;
 			}
 
-			// 跟随本地配置文件：确认后逐个恢复（fetch 可能联网；私库需要 token）
-			const authToken = await this.ensureToken(false);
+			// 跟随本地配置文件：确认后逐个恢复（fetch 可能联网；私库按各自平台取 token）
+			const ghToken = await this.ensureToken(false);
+			const glSession = await this.gitlabAuthService?.getActiveSession();
 			let restored = 0;
 			for (const { entry } of analyzed) {
 				try {
-					await this.workspaceModuleService.restoreSubmoduleToRef(workspaceRoot, entry, authToken);
+					const entryToken = this.resolveEntryProvider({ source: entry.source }) === 'gitlab'
+						? glSession?.token
+						: ghToken;
+					await this.workspaceModuleService.restoreSubmoduleToRef(workspaceRoot, entry, entryToken);
 					restored += 1;
 				} catch (error) {
 					this.logger.warn(`Failed to restore submodule ${entry.owner}/${entry.name} to ${entry.ref}: ${error instanceof Error ? error.message : String(error)}`);
@@ -4305,29 +5257,36 @@ export class ModuleManagerController {
 			return [];
 		}
 
-		const availableModulesByName = new Map<string, string>();
+		const availableGitHubModulesByName = new Map<string, string>();
 		const availableModulesBySource = new Map<string, string>();
 		for (const moduleEntry of this.availableModules) {
 			const moduleKey = this.getModuleKey(moduleEntry);
-			availableModulesByName.set(`${moduleEntry.owner.toLowerCase()}/${moduleEntry.name.toLowerCase()}`, moduleKey);
+			if ((moduleEntry.provider ?? 'github') === 'github') {
+				availableGitHubModulesByName.set(`${moduleEntry.owner.toLowerCase()}/${moduleEntry.name.toLowerCase()}`, moduleKey);
+			}
 			availableModulesBySource.set(this.normalizeModuleSource(moduleEntry.repoUrl), moduleKey);
 		}
 
 		const appliedModuleKeys = new Set<string>();
 		for (const configEntry of Object.values(config.modules)) {
-			// 本地模块（method: local）无 GitHub 源，不属于在线模块
+			// 本地模块（method: local）无远端源，不属于在线模块
 			if (configEntry.method === 'local') {
 				continue;
 			}
-			const directMatch = availableModulesByName.get(`${configEntry.owner.toLowerCase()}/${configEntry.name.toLowerCase()}`);
-			if (directMatch) {
-				appliedModuleKeys.add(directMatch);
-				continue;
-			}
-
 			const sourceMatch = availableModulesBySource.get(this.normalizeModuleSource(configEntry.source));
 			if (sourceMatch) {
 				appliedModuleKeys.add(sourceMatch);
+				continue;
+			}
+
+			const inferredProvider = inferProviderFromSourceUrl(configEntry.source, this.getGitLabBaseUrl());
+			if (inferredProvider === 'gitlab') {
+				continue;
+			}
+
+			const directMatch = availableGitHubModulesByName.get(`${configEntry.owner.toLowerCase()}/${configEntry.name.toLowerCase()}`);
+			if (directMatch) {
+				appliedModuleKeys.add(directMatch);
 				continue;
 			}
 
@@ -4356,7 +5315,7 @@ export class ModuleManagerController {
 	 */
 	private findAvailableModuleByRepoName(name: string): CsmModuleEntry | undefined {
 		const normalized = name.toLowerCase();
-		const matches = this.availableModules.filter((m) => m.name.toLowerCase() === normalized);
+		const matches = this.availableModules.filter((m) => (m.provider ?? 'github') === 'github' && m.name.toLowerCase() === normalized);
 		return matches.length === 1 ? matches[0] : undefined;
 	}
 
@@ -4546,6 +5505,7 @@ export class ModuleManagerController {
 		const name = await vscode.window.showInputBox({
 			prompt: t('createRepositoryNamePrompt', { folder: folderName }),
 			value: folderName,
+			ignoreFocusOut: true,
 			validateInput: (value) => this.validateRepositoryName(value),
 		});
 		if (typeof name === 'undefined') {
@@ -4555,6 +5515,7 @@ export class ModuleManagerController {
 		const description = await vscode.window.showInputBox({
 			prompt: t('createRepositoryDescriptionPrompt'),
 			value: '',
+			ignoreFocusOut: true,
 		});
 		if (typeof description === 'undefined') {
 			return undefined;
@@ -4582,6 +5543,7 @@ export class ModuleManagerController {
 		const topicsInput = await vscode.window.showInputBox({
 			prompt: t('createRepositoryTopicsPrompt'),
 			value: DEFAULT_SHARED_MODULE_TOPICS.join(', '),
+			ignoreFocusOut: true,
 		});
 		if (typeof topicsInput === 'undefined') {
 			return undefined;
@@ -4589,6 +5551,152 @@ export class ModuleManagerController {
 
 		return {
 			owner,
+			name: name.trim(),
+			description: description.trim(),
+			visibility: visibilityPick.visibility,
+			topics: this.normalizeRepositoryTopics(topicsInput),
+		};
+	}
+
+	private async promptCreateRepositoryProvider(
+		folderPath: string,
+		githubAccountLabel: string,
+		glSession: GitLabSession,
+	): Promise<ModuleProviderKind | undefined> {
+		const baseUrl = gitLabBaseUrl(glSession.target);
+		const items: Array<vscode.QuickPickItem & { provider: ModuleProviderKind }> = [
+			{
+				label: t('accountGitHub'),
+				description: t('createRepositoryProviderGitHubDesc', { account: githubAccountLabel }),
+				detail: t('createRepositoryProviderGitHubDetail'),
+				provider: 'github',
+			},
+			{
+				label: t('accountGitLab'),
+				description: t('createRepositoryProviderGitLabDesc', {
+					account: glSession.identity.username.replace(/^@+/, ''),
+					baseUrl,
+				}),
+				detail: t('createRepositoryProviderGitLabDetail'),
+				provider: 'gitlab',
+			},
+		];
+		const picked = await vscode.window.showQuickPick(items, {
+			placeHolder: t('selectCreateRepositoryProviderPlaceholder', { folder: folderPath }),
+			ignoreFocusOut: true,
+		});
+		return picked?.provider;
+	}
+
+	private async promptGitLabRepositoryCreation(
+		folderName: string,
+		glSession: GitLabSession,
+		groups: GitLabGroupSummary[],
+	): Promise<{
+		namespaceId?: number;
+		ownerPath: string;
+		name: string;
+		description: string;
+		visibility: ModuleRawVisibility;
+		topics: string[];
+	} | undefined> {
+		const username = glSession.identity.username.replace(/^@+/, '');
+		const baseUrl = gitLabBaseUrl(glSession.target);
+		let namespaceId: number | undefined;
+		let ownerPath = username;
+
+		if (groups.length > 0) {
+			const ownerItems: Array<vscode.QuickPickItem & { namespaceId?: number; ownerPath: string }> = [
+				{
+					label: `@${username}`,
+					description: t('createGitLabRepositoryOwnerUserDescription'),
+					detail: `${baseUrl}/${username}`,
+					picked: true,
+					ownerPath: username,
+				},
+				...groups.map((group) => {
+					const kindDesc = group.fullPath.includes('/')
+						? t('createGitLabRepositoryOwnerSubgroupDescription')
+						: t('createGitLabRepositoryOwnerGroupDescription');
+					return {
+						label: group.fullPath,
+						description: group.fullName ? `${group.fullName} · ${kindDesc}` : kindDesc,
+						detail: `${baseUrl}/${group.fullPath}`,
+						namespaceId: group.id,
+						ownerPath: group.fullPath,
+					};
+				}),
+			];
+			const ownerPick = await vscode.window.showQuickPick(ownerItems, {
+				placeHolder: t('createGitLabRepositoryOwnerPlaceholder'),
+				ignoreFocusOut: true,
+			});
+			if (!ownerPick) {
+				return undefined;
+			}
+			namespaceId = ownerPick.namespaceId;
+			ownerPath = ownerPick.ownerPath;
+		}
+
+		const name = await vscode.window.showInputBox({
+			prompt: t('createGitLabRepositoryNamePrompt', { folder: folderName }),
+			value: folderName,
+			ignoreFocusOut: true,
+			validateInput: (value) => this.validateRepositoryName(value),
+		});
+		if (typeof name === 'undefined') {
+			return undefined;
+		}
+
+		const description = await vscode.window.showInputBox({
+			prompt: t('createGitLabRepositoryDescriptionPrompt'),
+			value: '',
+			ignoreFocusOut: true,
+		});
+		if (typeof description === 'undefined') {
+			return undefined;
+		}
+
+		const visibilityItems: Array<vscode.QuickPickItem & { visibility: ModuleRawVisibility }> = [
+			{
+				label: t('createRepositoryPrivateLabel'),
+				description: t('createRepositoryPrivateDescription'),
+				picked: true,
+				visibility: 'private',
+			},
+			...(glSession.target.kind === 'local-http'
+				? [{
+					label: t('createGitLabRepositoryInternalLabel'),
+					description: t('createGitLabRepositoryInternalDescription'),
+					visibility: 'internal' as const,
+				}]
+				: []),
+			{
+				label: t('createRepositoryPublicLabel'),
+				description: t('createRepositoryPublicDescription'),
+				visibility: 'public',
+			},
+		];
+		const visibilityPick = await vscode.window.showQuickPick(visibilityItems, {
+			placeHolder: t('createGitLabRepositoryVisibilityPlaceholder'),
+			ignoreFocusOut: true,
+		});
+		if (!visibilityPick) {
+			return undefined;
+		}
+
+		const topicsInput = await vscode.window.showInputBox({
+			prompt: t('createRepositoryTopicsPrompt'),
+			value: DEFAULT_SHARED_MODULE_TOPICS.join(', '),
+			ignoreFocusOut: true,
+		});
+		if (typeof topicsInput === 'undefined') {
+			return undefined;
+		}
+
+		return {
+			namespaceId,
+			ownerPath,
 			name: name.trim(),
 			description: description.trim(),
 			visibility: visibilityPick.visibility,
@@ -4653,12 +5761,16 @@ export class ModuleManagerController {
 				}
 				return `${left.owner}/${left.name}`.localeCompare(`${right.owner}/${right.name}`);
 			})
-			.map((moduleEntry) => ({
-				label: `${moduleEntry.owner}/${moduleEntry.name}`,
-				description: moduleEntry.visibility === 'private' ? t('createRepositoryPrivateLabel') : t('createRepositoryPublicLabel'),
-				detail: moduleEntry.description?.trim() || moduleEntry.repoUrl,
-				moduleEntry,
-			}));
+			.map((moduleEntry) => {
+				const providerName = this.resolveEntryProvider(moduleEntry) === 'gitlab' ? t('accountGitLab') : t('accountGitHub');
+				const visLabel = getVisibilityLabel(moduleEntry.rawVisibility ?? moduleEntry.visibility);
+				return {
+					label: `${moduleEntry.owner}/${moduleEntry.name}`,
+					description: t('linkRepoProviderVisibility', { provider: providerName, visibility: visLabel }),
+					detail: moduleEntry.description?.trim() || moduleEntry.repoUrl,
+					moduleEntry,
+				};
+			});
 		const pick = await vscode.window.showQuickPick(items, {
 			placeHolder: t('selectRepositoryToLinkPlaceholder', { folder: folder.path }),
 			matchOnDescription: true,
@@ -4970,14 +6082,15 @@ export class ModuleManagerController {
 
 	private async promptApplyMethod(
 		moduleCount: number,
-		options: { gitAvailable: boolean },
+		options: { gitAvailable: boolean; provider?: ModuleProviderKind },
 	): Promise<ModuleApplyMethod | undefined> {
 		// release 引入方式仅在单选时提供（多选批量应用暂不支持每个模块分别选 release）
 		const allowRelease = moduleCount === 1;
+		const isGitLab = options.provider === 'gitlab';
 		const releaseItem: ApplyMethodQuickPickItem = {
-			label: t('applyMethodReleaseLabel'),
-			description: t('applyMethodReleaseDescription'),
-			detail: t('applyMethodReleaseDetail'),
+			label: isGitLab ? t('applyMethodGitLabReleaseLabel') : t('applyMethodReleaseLabel'),
+			description: isGitLab ? t('applyMethodGitLabReleaseDescription') : t('applyMethodReleaseDescription'),
+			detail: isGitLab ? t('applyMethodGitLabReleaseDetail') : t('applyMethodReleaseDetail'),
 			method: 'release',
 		};
 		const items: ApplyMethodQuickPickItem[] = options.gitAvailable

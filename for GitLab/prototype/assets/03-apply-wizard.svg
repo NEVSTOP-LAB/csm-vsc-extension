@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="436" viewBox="0 0 880 436" role="img" aria-labelledby="wz03-title wz03-desc">
+  <title id="wz03-title">GitLab 模块引入方式与 Release 附件选择向导</title>
+  <desc id="wz03-desc">UI-03-05 标注动态切换为 GitLab Release 的引入方式菜单，UI-03-06 标注读取 assets.links 的 Release 选择列表。</desc>
+  <style>    text { font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; fill: #cccccc; font-size: 13px; }
+    .muted { fill: #9d9d9d; }
+    .bright { fill: #e4e4e4; }
+    .xs { font-size: 11px; }
+    .sm { font-size: 12px; }
+    .md { font-size: 13px; }
+    .lg { font-size: 15px; }
+    .bold { font-weight: 600; }
+    .sec-hdr { font-size: 12px; font-weight: 700; fill: #9d9d9d; letter-spacing: 0.04em; }
+    .card { fill: #202020; stroke: #2b2b2b; stroke-width: 1; }
+    .card-hover { fill: #26292a; stroke: #3c3c3c; stroke-width: 1; }
+    .card-sel { fill: #23282e; stroke: #0078d4; stroke-width: 1.3; }
+    .pill { fill: transparent; stroke: #3c3c3c; stroke-width: 1; }
+    .pill-active { fill: #202020; stroke: #0078d4; stroke-width: 1.4; }
+    .badge { fill: transparent; stroke: #3c3c3c; stroke-width: 1; }
+    .badge-lv { fill: transparent; stroke: #0078d4; stroke-width: 1; }
+    .badge-priv { fill: transparent; stroke: #b89500; stroke-width: 1; }
+    .badge-app { fill: transparent; stroke: rgba(46,160,67,0.45); stroke-width: 1; }
+    .badge-sub { fill: transparent; stroke: rgba(188,63,188,0.5); stroke-width: 1; }
+    .badge-copy { fill: transparent; stroke: rgba(14,99,156,0.55); stroke-width: 1; }
+    .badge-ver { fill: transparent; stroke: #3794ff; stroke-width: 1; }
+    .badge-ahead { fill: transparent; stroke: rgba(255,152,0,0.5); stroke-width: 1; }
+    .region { fill: rgba(55,148,255,0.04); stroke: #3794ff; stroke-width: 1.75; }
+    .leader { fill: none; stroke: #3794ff; stroke-width: 1.75; }
+    .callout-box { fill: #1e2227; stroke: #3d4b5c; stroke-width: 1.2; }
+    .callout-id { fill: #0d3a5c; stroke: #3794ff; stroke-width: 1; }
+    .callout-tag { fill: #8cc8ff; font-size: 12px; font-weight: 700; }
+    .callout-title { fill: #e8eaed; font-size: 13px; font-weight: 600; }
+    .callout-desc { fill: #b0b8c2; font-size: 12px; }</style>
+  <rect x="1" y="1" width="878" height="434" rx="8" fill="#121417" stroke="#383c42"/>
+
+  <!-- Step 1: Apply / Switch Method QuickPick -->
+  <rect x="20" y="18" width="520" height="196" rx="6" fill="#202020" stroke="#454545"/>
+  <text x="34" y="40" class="xs muted bold">引入模块 / 切换引入方式（目标为 GitLab 模块时）</text>
+  <rect x="32" y="48" width="496" height="26" rx="4" fill="#313131" stroke="#0078d4"/>
+  <text x="42" y="65" class="sm muted">请选择模块引入方式</text>
+
+  <text x="44" y="94" class="md bright">子模块</text>
+  <text x="104" y="94" class="xs muted">git submodule（推荐用于 Git 仓库协作）</text>
+  <text x="44" y="122" class="md bright">复制</text>
+  <text x="104" y="122" class="xs muted">复制仓库文件到工作区目录</text>
+
+  <rect x="32" y="138" width="496" height="60" rx="4" fill="#04395e" stroke="#3794ff" stroke-width="1.75"/>
+  <text x="44" y="160" class="md bold" fill="#ffffff">GitLab Release</text>
+  <text x="156" y="160" class="xs" fill="#cfe8ff">下载指定 Release 的发布附件</text>
+  <text x="44" y="182" class="xs" fill="#cfe8ff">自动读取 GitLab Release 的 assets.links 附件并解压到目标模块目录（排除源码包）</text>
+
+  <!-- Step 2: Release / Version Picker -->
+  <rect x="20" y="230" width="520" height="188" rx="6" fill="#202020" stroke="#454545"/>
+  <text x="34" y="252" class="xs muted bold">选择具体 GitLab Release（submodule / copy 则进入分支·标签·提交选择器）</text>
+  <rect x="32" y="260" width="496" height="26" rx="4" fill="#313131" stroke="#0078d4"/>
+  <text x="42" y="277" class="sm muted">请选择要应用的 Release（hw-team/devices/sensors/sensor-driver）</text>
+
+  <rect x="32" y="294" width="496" height="108" rx="4" class="region"/>
+  <rect x="36" y="298" width="488" height="44" rx="3" fill="#04395e"/>
+  <text x="46" y="317" class="md bold" fill="#ffffff">DAQ Driver v1.4.0 · v1.4.0 · 3 天前</text>
+  <text x="46" y="334" class="xs" fill="#cfe8ff">附件：sensor-driver-lv2020.zip（同源鉴权下载，跨域重定向自动剥离令牌）</text>
+
+  <text x="46" y="364" class="md bright">DAQ Driver v1.3.2 · v1.3.2 · 2 个月前</text>
+  <text x="46" y="382" class="xs muted">附件：sensor-driver-lv2020.zip</text>
+
+  <!-- Leaders -->
+  <path d="M528 168 H576" class="leader"/>
+  <circle cx="528" cy="168" r="3" fill="#3794ff"/>
+  <path d="M528 348 H576" class="leader"/>
+  <circle cx="528" cy="348" r="3" fill="#3794ff"/>
+
+  <g>
+    <rect x="576" y="108" width="284" height="116" rx="6" class="callout-box"/>
+    <rect x="588" y="120" width="74" height="22" rx="4" class="callout-id"/>
+    <text x="625" y="135" text-anchor="middle" class="callout-tag">UI-03-05</text>
+    <text x="670" y="136" class="callout-title">动态显示 GitLab Release</text>
+    <text x="590" y="164" class="callout-desc">目标模块归属 GitLab 时显示「GitLab Release」，</text>
+    <text x="590" y="183" class="callout-desc">归属 GitHub 时保持「GitHub Release」；</text>
+    <text x="590" y="202" class="callout-desc">支持子模块、复制、Release 三种方式自由互转。</text>
+  </g>
+  <g>
+    <rect x="576" y="286" width="284" height="116" rx="6" class="callout-box"/>
+    <rect x="588" y="298" width="74" height="22" rx="4" class="callout-id"/>
+    <text x="625" y="313" text-anchor="middle" class="callout-tag">UI-03-06</text>
+    <text x="670" y="314" class="callout-title">Release 附件与端口对齐</text>
+    <text x="590" y="342" class="callout-desc">读取 /projects/:id/releases 的 assets.links；</text>
+    <text x="590" y="361" class="callout-desc">自动修正 NAS 容器无端口内部链接，同源带令牌、</text>
+    <text x="590" y="380" class="callout-desc">异源对象存储重定向剥离令牌，安全解压落盘。</text>
+  </g>
+</svg>

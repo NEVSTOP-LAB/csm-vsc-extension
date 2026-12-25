@@ -5,6 +5,7 @@ node_modules
 *.vsix
 *.log
 tmp/
+.tmp/
 .deepseek/instructions.md
 csm/
 *.lvproj

@@ -30,7 +30,10 @@ function mapSingleUserFacingError(message: string, context: UserFacingErrorConte
 	if (/spawn .*ENOENT|is not recognized as an internal or external command|The system cannot find the file specified/i.test(message)) {
 		return t('gitUnavailable');
 	}
-	if (/Authentication failed|Permission denied|could not read Username|Repository not found|access denied/i.test(message)) {
+	if (/Authentication failed|Permission denied|could not read Username|Repository not found|access denied|HTTP Basic: Access denied/i.test(message)) {
+		if (/gitlab|HTTP Basic: Access denied|oauth2@/i.test(message)) {
+			return t('gitlabCloneScopeRequired');
+		}
 		return t('gitCannotAccessRepo');
 	}
 	if (/Local folder already has a different origin remote/i.test(message)) {

@@ -97,6 +97,7 @@ suite('Module Manager Integration Tests', () => {
 		const expected = [
 			'csmModules.login',
 			'csmModules.logout',
+			'csmModules.manageAccounts',
 			'csmModules.refresh',
 			'csmModules.initializeWorkspace',
 			'csmModules.openReadme',

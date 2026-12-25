@@ -132,10 +132,104 @@ function isSpecialCharacterPrefixedDirectoryName(name: string): boolean {
 	return SPECIAL_CHARACTER_PREFIXED_DIRECTORY_PATTERN.test(name);
 }
 
+export interface WorkspaceModuleServiceOptions {
+	getGitLabBaseUrl?: () => string | undefined;
+	downloadGitLabReleaseAsset?: (asset: ModuleReleaseAssetInfo, token?: string) => Promise<Buffer>;
+}
+
+export function parseRepoCoordinates(
+	repoUrl: string,
+	fallbackName: string,
+	gitlabBaseUrl?: string,
+): { owner: string; name: string } {
+	if (repoUrl.startsWith('.') || path.isAbsolute(repoUrl) || /^[a-zA-Z]:[\\/]/.test(repoUrl)) {
+		return {
+			owner: '',
+			name: fallbackName,
+		};
+	}
+
+	const normalizedBase = gitlabBaseUrl?.trim().replace(/\/+$/, '');
+	let baseSubpath = '';
+	if (normalizedBase) {
+		try {
+			const parsedBase = new URL(normalizedBase);
+			baseSubpath = parsedBase.pathname.replace(/^\/+|\/+$/g, '');
+			const parsedRepo = new URL(repoUrl);
+			if (parsedRepo.origin.toLowerCase() === parsedBase.origin.toLowerCase()) {
+				let repoPath = stripGitSuffix(parsedRepo.pathname).replace(/^\/+|\/+$/g, '');
+				if (baseSubpath && repoPath.toLowerCase().startsWith(`${baseSubpath.toLowerCase()}/`)) {
+					repoPath = repoPath.slice(baseSubpath.length + 1);
+				}
+				const segments = repoPath.split('/').filter(Boolean);
+				if (segments.length >= 2) {
+					return {
+						owner: segments.slice(0, -1).join('/'),
+						name: segments[segments.length - 1] ?? fallbackName,
+					};
+				}
+			}
+		} catch {
+			// 非标准 URL 继续走通用解析与 SCP SSH 分支
+		}
+	}
+
+	try {
+		const url = new URL(repoUrl);
+		if (url.protocol === 'file:') {
+			return {
+				owner: '',
+				name: fallbackName,
+			};
+		}
+		const segments = stripGitSuffix(url.pathname).split('/').filter(Boolean);
+		if (segments.length >= 2) {
+			return {
+				owner: segments.slice(0, -1).join('/'),
+				name: segments[segments.length - 1] ?? fallbackName,
+			};
+		}
+	} catch {
+		const scpMatch = repoUrl.trim().match(/^[^@/\s]+@[^:/\s]+:(.+)$/);
+		if (scpMatch?.[1]) {
+			let scpPath = stripGitSuffix(scpMatch[1]).replace(/^\/+|\/+$/g, '');
+			if (baseSubpath && scpPath.toLowerCase().startsWith(`${baseSubpath.toLowerCase()}/`)) {
+				scpPath = scpPath.slice(baseSubpath.length + 1);
+			}
+			const segments = scpPath.split('/').filter(Boolean);
+			if (segments.length >= 2) {
+				return {
+					owner: segments.slice(0, -1).join('/'),
+					name: segments[segments.length - 1] ?? fallbackName,
+				};
+			}
+		}
+		const match = repoUrl.match(/[:/]([^/:]+)\/([^/]+?)(?:\.git)?$/);
+		if (match) {
+			return {
+				owner: match[1] ?? '',
+				name: stripGitSuffix(match[2] ?? fallbackName),
+			};
+		}
+	}
+
+	return {
+		owner: '',
+		name: fallbackName,
+	};
+}
+
 export class WorkspaceModuleService {
+	private readonly gitRunner: IGitRunner;
+	private readonly options: WorkspaceModuleServiceOptions;
+
 	constructor(
-		private readonly gitRunner: IGitRunner = new GitService(),
-	) { }
+		gitRunner?: IGitRunner,
+		options: WorkspaceModuleServiceOptions = {},
+	) {
+		this.options = options;
+		this.gitRunner = gitRunner ?? new GitService(undefined, options.getGitLabBaseUrl);
+	}
 
 	public normalizeRootPath(value: string): string {
 		return configNormalizeRootPath(value);
@@ -662,14 +756,20 @@ export class WorkspaceModuleService {
 				// fall through to manual removal
 			}
 			const submoduleGitDir = path.join(gitRoot, '.git', 'modules', ...targetRelativePath.split('/'));
+			if (await this.pathExists(submoduleGitDir)) {
+				await this.updatePathLockState(submoduleGitDir, false);
+			}
 			try {
-				await fs.rm(submoduleGitDir, { recursive: true, force: true });
+				await fs.rm(submoduleGitDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 120 });
 			} catch {
 				// best effort
 			}
 		}
+		if (await this.pathExists(targetAbsolute)) {
+			await this.updatePathLockState(targetAbsolute, false);
+		}
 		try {
-			await fs.rm(targetAbsolute, { recursive: true, force: true });
+			await fs.rm(targetAbsolute, { recursive: true, force: true, maxRetries: 5, retryDelay: 120 });
 		} catch {
 			// best effort: directory may not exist
 		}
@@ -1397,42 +1497,7 @@ export class WorkspaceModuleService {
 	}
 
 	private parseRepositoryCoordinates(repoUrl: string, fallbackName: string): { owner: string; name: string } {
-		if (repoUrl.startsWith('.') || path.isAbsolute(repoUrl) || /^[a-zA-Z]:[\\/]/.test(repoUrl)) {
-			return {
-				owner: '',
-				name: fallbackName,
-			};
-		}
-
-		try {
-			const url = new URL(repoUrl);
-			if (url.protocol === 'file:') {
-				return {
-					owner: '',
-					name: fallbackName,
-				};
-			}
-			const segments = stripGitSuffix(url.pathname).split('/').filter(Boolean);
-			if (segments.length >= 2) {
-				return {
-					owner: segments[segments.length - 2] ?? '',
-					name: segments[segments.length - 1] ?? fallbackName,
-				};
-			}
-		} catch {
-			const match = repoUrl.match(/[:/]([^/:]+)\/([^/]+?)(?:\.git)?$/);
-			if (match) {
-				return {
-					owner: match[1] ?? '',
-					name: stripGitSuffix(match[2] ?? fallbackName),
-				};
-			}
-		}
-
-		return {
-			owner: '',
-			name: fallbackName,
-		};
+		return parseRepoCoordinates(repoUrl, fallbackName, this.options.getGitLabBaseUrl?.());
 	}
 
 	private createConfigEntry(
@@ -1765,13 +1830,18 @@ export class WorkspaceModuleService {
 		await fs.mkdir(destinationDir, { recursive: true });
 		for (const asset of assets) {
 			onProgress?.(`${asset.name}`);
-			const response = await fetch(asset.browserDownloadUrl, {
-				headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-			});
-			if (!response.ok) {
-				throw new Error(`Failed to download release asset ${asset.name}: HTTP ${response.status}`);
+			let buffer: Buffer;
+			if (asset.provider === 'gitlab' && this.options.downloadGitLabReleaseAsset) {
+				buffer = await this.options.downloadGitLabReleaseAsset(asset, token);
+			} else {
+				const response = await fetch(asset.browserDownloadUrl, {
+					headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+				});
+				if (!response.ok) {
+					throw new Error(`Failed to download release asset ${asset.name}: HTTP ${response.status}`);
+				}
+				buffer = Buffer.from(await response.arrayBuffer());
 			}
-			const buffer = Buffer.from(await response.arrayBuffer());
 			const safeName = this.sanitizeDownloadFileName(asset.name);
 			await fs.writeFile(path.join(destinationDir, safeName), buffer);
 		}

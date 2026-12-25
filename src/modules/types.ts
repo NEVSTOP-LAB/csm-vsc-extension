@@ -1,3 +1,7 @@
+export type ModuleProviderKind = 'github' | 'gitlab';
+
+export type ModuleRawVisibility = 'public' | 'internal' | 'private';
+
 export interface CsmModuleEntry {
 	id: number;
 	owner: string;
@@ -5,6 +9,11 @@ export interface CsmModuleEntry {
 	description: string;
 	topics: string[];
 	visibility: 'public' | 'private';
+	rawVisibility?: ModuleRawVisibility;
+	provider?: ModuleProviderKind;
+	providerBaseUrl?: string;
+	projectId?: number;
+	readmePath?: string;
 	archived?: boolean;
 	fork?: boolean;
 	pushedAt?: string;
@@ -13,7 +22,7 @@ export interface CsmModuleEntry {
 	starred?: boolean;
 	readme?: string;
 	updatedAt?: string;
-	/** 从 GitHub topics 中提取的 LabVIEW 开发版本显示名（如 "lv2020"） */
+	/** 从仓库 topics 中提取的 LabVIEW 开发版本显示名（如 "lv2020"） */
 	labviewVersion?: string;
 }
 
@@ -79,6 +88,8 @@ export interface LocalManagedModuleEntry {
 	remoteAhead?: boolean;
 	locked?: boolean;
 	repoUrl: string;
+	provider?: ModuleProviderKind;
+	rawVisibility?: ModuleRawVisibility;
 	description: string;
 	visibility: 'public' | 'private';
 	topics: string[];
@@ -127,12 +138,14 @@ export interface ModuleTagInfo {
 	date?: string;
 }
 
-/** 一个 GitHub Release 附件的展示信息 */
+/** 一个 Release 附件的展示信息 */
 export interface ModuleReleaseAssetInfo {
 	name: string;
-	/** 可直接下载的 URL（GitHub browser_download_url） */
+	/** 可直接下载的 URL */
 	browserDownloadUrl: string;
 	size?: number;
+	provider?: ModuleProviderKind;
+	providerBaseUrl?: string;
 }
 
 /** 一个 GitHub Release 的展示信息 */
@@ -223,7 +236,7 @@ export interface GitHubRepoSummary {
 
 export type ModuleSortField = 'name' | 'owner' | 'updatedAt' | 'applied';
 export type ModuleSortDirection = 'asc' | 'desc';
-export type ModuleListScope = 'all' | 'workspace' | 'catalog';
+export type ModuleListScope = 'all' | 'workspace' | 'github' | 'gitlab' | 'catalog';
 
 export interface ModuleSortState {
 	field: ModuleSortField;
@@ -259,4 +272,5 @@ export interface IModuleViewProvider {
 	setOfflineMode?(offline: boolean): void;
 	setSortOrder?(sortState: ModuleSortState): void;
 	setViewDescription?(description?: string): void;
+	setGitLabContext?(context: { signedIn: boolean; accountLabel?: string; baseUrl?: string; lastRefreshAt?: string }): void;
 }

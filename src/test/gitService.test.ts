@@ -1,4 +1,5 @@
 import * as assert from 'assert';
+import { execFileSync } from 'child_process';
 import { GitService } from '../modules/gitService';
 
 /**
@@ -91,5 +92,78 @@ suite('GitService environment hardening Tests', () => {
 		// 同样禁止交互式凭据弹窗
 		assert.strictEqual(env.GIT_TERMINAL_PROMPT, '0');
 		assert.strictEqual(env.GCM_INTERACTIVE, 'never');
+	});
+
+	test('同源 GitLab（含已确认的本地 HTTP 端口与子路径）注入 oauth2 凭据，异源 HTTP 拒绝注入', async () => {
+		const service = new GitService(undefined, () => 'http://192.168.1.50:8929/gitlab');
+
+		const sameOriginEnv = await service.buildEnv({
+			authToken: 'glpat-test-only',
+			repoUrl: 'http://192.168.1.50:8929/gitlab/hw-team/devices/sensor-driver.git',
+		});
+		const sameOriginArgs = await service.getEffectiveArgs(
+			{ authToken: 'glpat-test-only', repoUrl: 'http://192.168.1.50:8929/gitlab/hw-team/devices/sensor-driver.git' },
+			['clone', 'http://192.168.1.50:8929/gitlab/hw-team/devices/sensor-driver.git', 'dst'],
+		);
+		assert.strictEqual(sameOriginEnv.CSM_GIT_USERNAME, 'oauth2');
+		assert.strictEqual(sameOriginEnv.CSM_GIT_TOKEN, 'glpat-test-only');
+		assert.deepStrictEqual(sameOriginArgs.slice(0, 3), ['-c', 'credential.helper=', 'clone']);
+
+		// 端口或子路径不匹配的 HTTP 地址绝不注入凭据
+		for (const untrustedUrl of [
+			'http://192.168.1.99:8929/gitlab/hw-team/sensor-driver.git',
+			'http://192.168.1.50:8929/other-app/hw-team/sensor-driver.git',
+			'git@192.168.1.50:gitlab/hw-team/sensor-driver.git',
+		]) {
+			const untrustedEnv = await service.buildEnv({
+				authToken: 'glpat-test-only',
+				repoUrl: untrustedUrl,
+			});
+			assert.strictEqual(untrustedEnv.CSM_GIT_TOKEN, undefined, untrustedUrl);
+			assert.strictEqual(untrustedEnv.CSM_GIT_USERNAME, undefined, untrustedUrl);
+		}
+	});
+
+	test('清理继承的 GIT_CONFIG_PARAMETERS，且生成的 askpass 脚本按提示前缀正确返回用户名与含特殊字符的令牌', async () => {
+		const prevParams = process.env.GIT_CONFIG_PARAMETERS;
+		const prevCount = process.env.GIT_CONFIG_COUNT;
+		const prevSshAskpass = process.env.SSH_ASKPASS;
+		process.env.GIT_CONFIG_PARAMETERS = '\'credential.interactive=never\'';
+		process.env.GIT_CONFIG_COUNT = '1';
+		process.env.SSH_ASKPASS = 'external-ssh-askpass';
+
+		try {
+			const specialToken = 'glpat-a&b^c!d_123';
+			const service = new GitService(undefined, () => 'http://dx4600-dfb2.local:34387');
+			const env = await service.buildEnv({
+				authToken: specialToken,
+				repoUrl: 'http://dx4600-dfb2.local:34387/adgccs/csm-modsets-daqmx',
+			});
+
+			assert.strictEqual(env.GIT_CONFIG_PARAMETERS, undefined);
+			assert.strictEqual(env.GIT_CONFIG_COUNT, undefined);
+			assert.strictEqual(env.SSH_ASKPASS, undefined);
+			assert.ok(env.GIT_ASKPASS);
+
+			const runAskpass = (promptArg: string): string => {
+				if (process.platform === 'win32') {
+					return execFileSync(process.env.ComSpec || 'cmd.exe', ['/d', '/c', env.GIT_ASKPASS!, promptArg], {
+						env,
+						encoding: 'utf8',
+					}).replace(/\r?\n$/, '');
+				}
+				return execFileSync('sh', [env.GIT_ASKPASS!, promptArg], {
+					env,
+					encoding: 'utf8',
+				}).replace(/\r?\n$/, '');
+			};
+
+			assert.strictEqual(runAskpass("Username for 'http://dx4600-dfb2.local:34387': "), 'oauth2');
+			assert.strictEqual(runAskpass("Password for 'http://oauth2@dx4600-dfb2.local:34387': "), specialToken);
+		} finally {
+			if (typeof prevParams === 'undefined') { delete process.env.GIT_CONFIG_PARAMETERS; } else { process.env.GIT_CONFIG_PARAMETERS = prevParams; }
+			if (typeof prevCount === 'undefined') { delete process.env.GIT_CONFIG_COUNT; } else { process.env.GIT_CONFIG_COUNT = prevCount; }
+			if (typeof prevSshAskpass === 'undefined') { delete process.env.SSH_ASKPASS; } else { process.env.SSH_ASKPASS = prevSshAskpass; }
+		}
 	});
 });
